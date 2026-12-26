@@ -6,9 +6,9 @@ Point at a label in any application, press a shortcut, and see what it means.
 Glossarity is for people who run their desktop in a language they don't fully
 read yet.
 
-> **Status: feasibility prototype.** It translates Korean labels in Dolphin on
-> X11. It is throwaway code, not an application to install. See how to
-> [run it](prototype/m0/README.md).
+> **Status: early development.** Version 1.0 is being built in `crates/`, and
+> there is nothing to install yet. A throwaway prototype translates Korean labels
+> in Dolphin on X11: see how to [run it](prototype/m0/README.md).
 
 ## Goals
 

@@ -1,11 +1,13 @@
 //! Where meanings come from.
 
 mod catalogs;
+mod desktop_entries;
 
 use std::env;
 use std::path::PathBuf;
 
 pub use catalogs::Catalogs;
+pub use desktop_entries::DesktopEntries;
 
 /// One occurrence of a label, with its original text.
 #[derive(Clone, Debug, PartialEq, Eq)]
