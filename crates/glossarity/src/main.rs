@@ -185,8 +185,8 @@ fn look_up(
     let reader = Reader::connect()?;
     let start = Instant::now();
     let directories = data_directories();
-    let catalogs = Catalogs::load(&directories, LANGUAGE);
-    let entries = DesktopEntries::load(&directories, LANGUAGE);
+    let catalogs = Catalogs::load(&directories, LANGUAGE, TARGET);
+    let entries = DesktopEntries::load(&directories, LANGUAGE, TARGET);
     if debug {
         let (catalogs, entries) = (catalogs.labels(), entries.labels());
         let elapsed = start.elapsed().as_millis();

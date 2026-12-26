@@ -11,6 +11,8 @@ publish = false
 fluent-syntax = "0.12"
 log = "0.4"
 object = { version = "0.41", default-features = false, features = ["read_core", "elf"] }
+serde = { version = "1", features = ["derive"] }
+toml = "1"
 
 [dev-dependencies]
 tempfile = "3"
