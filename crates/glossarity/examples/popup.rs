@@ -7,6 +7,7 @@ use std::time::{Duration, Instant};
 
 use glossarity::draw::Renderer;
 use glossarity::x11::popup::Popup;
+use glossarity_core::Settings;
 use x11rb::connection::Connection;
 
 const SAMPLES: [(&str, &[&str]); 3] = [
@@ -26,7 +27,15 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("fonts: {} ms", start.elapsed().as_millis());
     for (label, translations) in SAMPLES {
         let start = Instant::now();
-        popup.show(&conn, &mut renderer, Some(label), translations)?;
+        let lines = translations.iter().map(|&line| line.to_owned()).collect();
+        let label_text = Some(label.to_owned());
+        popup.show(
+            &conn,
+            &mut renderer,
+            &Settings::default(),
+            label_text,
+            lines,
+        )?;
         println!("{label}: {:.1} ms", start.elapsed().as_secs_f32() * 1000.0);
         sleep(Duration::from_secs(4));
         popup.hide(&conn)?;
