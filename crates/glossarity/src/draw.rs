@@ -80,24 +80,24 @@ impl Renderer {
         }
     }
 
-    /// Draws the label with its translations below. `text_size` and
+    /// Draws the label, if there is one, with the other lines below. `text_size` and
     /// `max_width` are in pixels.
     pub fn draw(
         &mut self,
-        label: &str,
-        translations: &[&str],
+        label: Option<&str>,
+        lines: &[&str],
         text_size: f32,
         max_width: u16,
     ) -> Image {
         let padding = (text_size * PADDING).round();
         let available = f32::from(max_width) - 2.0 * padding;
         let text_width = (text_size * MAX_WIDTH).min(available).max(1.0);
-        let label = (label, text_size * LABEL_SIZE, LABEL);
-        let translations = translations.iter().map(|&t| (t, text_size, TRANSLATION));
+        let label = label.map(|label| (label, text_size * LABEL_SIZE, LABEL));
+        let lines = lines.iter().map(|&line| (line, text_size, TRANSLATION));
 
         let (mut width, mut bottom) = (0.0_f32, padding);
         let mut texts = Vec::new();
-        for (text, size, color) in [label].into_iter().chain(translations) {
+        for (text, size, color) in label.into_iter().chain(lines) {
             let buffer = self.lay_out(text, size, text_width);
             let top = bottom;
             for run in buffer.layout_runs() {
@@ -156,8 +156,8 @@ mod tests {
     #[test]
     fn size_follows_the_text_size() {
         let mut renderer = Renderer::new("ko");
-        let small = renderer.draw("새 창", &["New Window"], 16.0, WIDE);
-        let large = renderer.draw("새 창", &["New Window"], 32.0, WIDE);
+        let small = renderer.draw(Some("새 창"), &["New Window"], 16.0, WIDE);
+        let large = renderer.draw(Some("새 창"), &["New Window"], 32.0, WIDE);
         let ratio = f32::from(large.width) / f32::from(small.width);
         assert!((1.9..2.1).contains(&ratio), "{ratio}");
         assert_eq!(
@@ -169,26 +169,34 @@ mod tests {
     #[test]
     fn each_translation_adds_a_line() {
         let mut renderer = Renderer::new("ko");
-        let one = renderer.draw("설정", &["Settings"], 20.0, WIDE);
-        let two = renderer.draw("설정", &["Settings", "Configure"], 20.0, WIDE);
+        let one = renderer.draw(Some("설정"), &["Settings"], 20.0, WIDE);
+        let two = renderer.draw(Some("설정"), &["Settings", "Configure"], 20.0, WIDE);
         assert_eq!(two.height - one.height, 28);
+    }
+
+    #[test]
+    fn a_message_needs_no_label() {
+        let mut renderer = Renderer::new("ko");
+        let message = renderer.draw(None, &["No label found"], 20.0, WIDE);
+        let labelled = renderer.draw(Some("설정"), &["No label found"], 20.0, WIDE);
+        assert_eq!(labelled.height - message.height, 24);
     }
 
     #[test]
     fn long_texts_are_wrapped_then_cut() {
         let mut renderer = Renderer::new("ko");
         let long = "Create data project ".repeat(50);
-        let image = renderer.draw("설정", &[&long], 20.0, 300);
+        let image = renderer.draw(Some("설정"), &[&long], 20.0, 300);
         assert!(image.width <= 300, "{}", image.width);
-        let short = renderer.draw("설정", &["Settings"], 20.0, 300);
+        let short = renderer.draw(Some("설정"), &["Settings"], 20.0, 300);
         assert_eq!(image.height - short.height, 2 * 28);
     }
 
     #[test]
     fn line_breaks_in_a_text_do_not_add_lines() {
         let mut renderer = Renderer::new("ko");
-        let plain = renderer.draw("a", &["b c"], 20.0, WIDE);
-        let broken = renderer.draw("a", &["b\n\nc\n"], 20.0, WIDE);
+        let plain = renderer.draw(Some("a"), &["b c"], 20.0, WIDE);
+        let broken = renderer.draw(Some("a"), &["b\n\nc\n"], 20.0, WIDE);
         assert_eq!(plain.height, broken.height);
     }
 

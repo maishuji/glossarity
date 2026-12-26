@@ -6,9 +6,23 @@ Point at a label in any application, press a shortcut, and see what it means.
 Glossarity is for people who run their desktop in a language they don't fully
 read yet.
 
-> **Status: early development.** Version 1.0 is being built in `crates/`, and
-> there is nothing to install yet. A throwaway prototype translates Korean labels
-> in Dolphin on X11: see how to [run it](prototype/m0/README.md).
+> **Status: early development.** It translates Korean labels to English on X11,
+> tested with Dolphin. There is no installer, tray icon or settings yet.
+
+## Try it
+
+You need Linux with X11, a recent [Rust toolchain](https://rustup.rs) and
+applications with their Korean translations installed.
+
+```sh
+cargo run --release
+```
+
+Point at a Korean label and double-tap Left Ctrl. Stop with Ctrl+C in the
+terminal. Add `-- --debug` to print each lookup there.
+
+Glossarity sees every key press, to recognise the double tap. It stores and sends
+none of them.
 
 ## Goals
 
