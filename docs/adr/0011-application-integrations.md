@@ -1,6 +1,6 @@
 # ADR 0011: Integrate applications one small module at a time
 
-Status: Proposed
+Status: Accepted (2026-12-26)
 
 ## Context
 
