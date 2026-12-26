@@ -1,77 +1,105 @@
 # Glossarity
 
-**Ready tips for any label.**
+Ready tips for any label.
 
-Point at a label in any application, press a shortcut, and see what it means.
-Glossarity is for people who run their desktop in a language they don't fully
-read yet.
+Glossarity translates the interface label under the mouse pointer. It is intended
+for people who use their Linux desktop in a language they are still learning.
 
-> **Status: early development.** It translates Korean labels to English on X11,
-> tested with Dolphin and Anki.
+![The Dolphin context menu in Korean, with a popup translating one entry as "Sort By", "Sort order" and "Sort Type"](docs/images/popup.png)
 
-## Getting started
+## Getting Started
 
-You need Linux with X11, a recent [Rust toolchain](https://rustup.rs) and
-applications with their Korean translations installed.
+Requirements:
 
-Try it without installing:
+- Linux with an X11 session
+- a recent stable [Rust toolchain](https://rustup.rs)
+- at least one application displayed in Korean
 
 ```sh
+git clone https://github.com/maishuji/glossarity.git
+cd glossarity
 make run
 ```
 
-Install it for every user of the computer. It then starts with your session:
+Point at a Korean label and press Left Ctrl twice. The translation appears next to
+the pointer.
+
+## Overview
+
+Many Linux applications install their translations as files that pair each English
+text with its translated version. Glossarity reads the label through the desktop's
+accessibility interface (AT-SPI), then searches these files in the other direction.
+Lookups are local and need no network connection.
+
+The project is at an early stage. Current support:
+
+| | Status |
+|---|---|
+| Source language | Korean. Japanese and Traditional Chinese are planned. |
+| Target language | English by default, or another language installed on the system |
+| Applications | Tested with Dolphin and Anki. Other applications may work if they support AT-SPI. |
+| Display server | X11. Wayland is not supported. |
+
+Known limitations:
+
+- Only interface labels are translated, not documents or web pages.
+- Labels containing variable text, such as "3 files selected", are not matched.
+- Applications that do not expose their labels, such as Zed, cannot be read. Text
+  recognition (OCR) is planned for these cases.
+
+## Installation
 
 ```sh
 make build
 sudo make install
 ```
 
-Start it the first time from the application menu. `sudo make uninstall` removes
-it and keeps your settings, which are in `~/.config/glossarity`.
+This installs Glossarity in `/usr/local` for all users and starts it at login. For
+the first use, start it from the application menu.
 
-## Use it
+`sudo make uninstall` removes it. User settings remain in `~/.config/glossarity`.
 
-- **Translate:** point at a Korean label and double-tap Left Ctrl.
-- **Resize the text:** hold Ctrl and turn the mouse wheel while the popup is
-  visible. Each screen keeps its size.
-- **Settings:** click the 가 icon in the system tray. KDE may keep it behind the
-  arrow. You can also run `glossarity --settings`.
-- **Turn off or quit:** right-click the same icon.
+## Usage
 
-To print each lookup in the terminal, use `make run ARGS=--debug`.
+| Action | Result |
+|---|---|
+| Press Left Ctrl twice | Translate the label under the pointer |
+| Ctrl + mouse wheel, while the popup is visible | Change the text size for this screen |
+| Click the tray icon (가) | Open the settings |
+| Right-click the tray icon | Turn Glossarity off, or quit |
 
-Glossarity sees every key press, to recognise the double tap. It stores and sends
-none of them, and receives none while it is off.
+The settings can also be opened with `glossarity --settings`. To print each lookup
+in the terminal, use `glossarity --debug`.
 
-## Goals
+To detect the shortcut, Glossarity receives keyboard events from the whole session
+while it is on. It does not record or transmit them.
 
-- Work the same way in system menus and application menus.
-- Show up to three translations next to the pointer, without closing the menu.
-- Run locally.
-- Translate Korean first, then Japanese and Traditional Chinese.
-- Translate to English by default, with a configurable target language.
+## Development / Testing
 
-Glossarity is a lookup tool, not a language-learning application.
+```sh
+make test        # unit tests
+make lint        # clippy, warnings as errors
+make fmt         # formatting check
+make acceptance  # tests with real windows, in a nested X server
+```
 
-## How it is meant to work
+The acceptance tests take a few minutes. They need Xephyr, xdotool, and Dolphin
+with its Korean translations.
 
-1. Double-tap Left Ctrl while pointing at a label.
-2. Glossarity reads the label through the desktop's accessibility interface.
-3. It finds the original English text in the translation files that applications
-   already install.
-4. A small popup shows the result.
-
-Glossarity targets X11. Wayland is an optional step for later, once the
-application is stable.
-
-## Documentation
+Documentation:
 
 - [Version 1.0 requirements](docs/prd/v1.md)
-- [M0 feasibility plan and results](docs/m0-feasibility.md)
-- [M0 prototype architecture](docs/m0-architecture.md)
-- [Decision records](docs/adr/README.md)
+- [Design decisions](docs/adr/README.md)
+- [Prototype results](docs/m0-feasibility.md) and
+  [architecture](docs/m0-architecture.md)
 
-## Licence
+## Contributing
+
+Bug reports and suggestions are welcome in the
+[issue tracker](https://github.com/maishuji/glossarity/issues). For a label that is
+not translated, include the application, its version and the output of
+`glossarity --debug`.
+
+## License
 
 [MIT](LICENSE)
