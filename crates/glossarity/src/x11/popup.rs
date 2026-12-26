@@ -73,20 +73,20 @@ impl Popup {
         })
     }
 
-    /// Shows a label and its translations beside the pointer.
+    /// Shows the label, if there is one, and other lines beside the pointer.
     pub fn show(
         &mut self,
         conn: &impl Connection,
         renderer: &mut Renderer,
-        label: &str,
-        translations: &[&str],
+        label: Option<&str>,
+        lines: &[&str],
     ) -> Result<(), Box<dyn Error>> {
         let pointer = conn.query_pointer(self.root)?.reply()?;
         let (x, y) = (i32::from(pointer.root_x), i32::from(pointer.root_y));
         let monitor = self.monitor_at(conn, x, y)?;
         let image = renderer.draw(
             label,
-            translations,
+            lines,
             TEXT_SIZE * self.scale,
             u16::try_from(monitor.width)?,
         );
@@ -106,13 +106,15 @@ impl Popup {
         Ok(())
     }
 
-    /// Hides the popup when its time is over. Call it regularly.
-    pub fn tick(&mut self, conn: &impl Connection) -> Result<(), Box<dyn Error>> {
-        if self.hide_at.is_some_and(|at| Instant::now() >= at) {
-            conn.unmap_window(self.window)?;
-            conn.flush()?;
-            self.hide_at = None;
-        }
+    /// When to call `hide`, if the popup is visible.
+    pub fn hide_at(&self) -> Option<Instant> {
+        self.hide_at
+    }
+
+    pub fn hide(&mut self, conn: &impl Connection) -> Result<(), Box<dyn Error>> {
+        self.hide_at = None;
+        conn.unmap_window(self.window)?;
+        conn.flush()?;
         Ok(())
     }
 

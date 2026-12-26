@@ -26,13 +26,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     println!("fonts: {} ms", start.elapsed().as_millis());
     for (label, translations) in SAMPLES {
         let start = Instant::now();
-        popup.show(&conn, &mut renderer, label, translations)?;
+        popup.show(&conn, &mut renderer, Some(label), translations)?;
         println!("{label}: {:.1} ms", start.elapsed().as_secs_f32() * 1000.0);
-        let end = Instant::now() + Duration::from_millis(4200);
-        while Instant::now() < end {
-            popup.tick(&conn)?;
-            sleep(Duration::from_millis(20));
-        }
+        sleep(Duration::from_secs(4));
+        popup.hide(&conn)?;
     }
     Ok(())
 }
