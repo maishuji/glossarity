@@ -17,6 +17,7 @@ use glossarity::reader::Reader;
 use glossarity::x11::pointer;
 use glossarity::x11::popup::Popup;
 use glossarity::x11::trigger::Trigger;
+use glossarity_core::integrations::{self, ApplicationTexts};
 use glossarity_core::sources::{Catalogs, DesktopEntries, data_directories};
 use glossarity_core::{Application, Translator};
 use x11rb::connection::Connection;
@@ -27,6 +28,8 @@ type AnyError = Box<dyn Error>;
 
 /// Language of the interface. It becomes a setting later.
 const LANGUAGE: &str = "ko";
+/// Language of the translations. It becomes a setting later.
+const TARGET: &str = "en";
 
 const HELP: &str = "\
 Glossarity: ready tips for any label.
@@ -47,7 +50,27 @@ struct Answer {
     lines: Vec<String>,
 }
 
+/// Prints the warnings of Glossarity's own crates, not those of libraries.
+struct Warnings;
+
+impl log::Log for Warnings {
+    fn enabled(&self, metadata: &log::Metadata) -> bool {
+        metadata.target().starts_with("glossarity")
+    }
+
+    fn log(&self, record: &log::Record) {
+        if self.enabled(record.metadata()) {
+            eprintln!("glossarity: {}", record.args());
+        }
+    }
+
+    fn flush(&self) {}
+}
+
 fn main() -> ExitCode {
+    if log::set_logger(&Warnings).is_ok() {
+        log::set_max_level(log::LevelFilter::Warn);
+    }
     let mut debug = false;
     for argument in env::args().skip(1) {
         match argument.as_str() {
@@ -171,7 +194,12 @@ fn look_up(
             "ready: {catalogs} labels in catalogs, {entries} in desktop files  [{elapsed} ms]"
         );
     }
-    let translator = Translator::new(vec![Box::new(catalogs), Box::new(entries)]);
+    let applications = ApplicationTexts::new(integrations::all(), LANGUAGE, TARGET);
+    let translator = Translator::new(vec![
+        Box::new(applications),
+        Box::new(catalogs),
+        Box::new(entries),
+    ]);
     while let Ok(first) = taps.recv() {
         // After a slow lookup, only the latest double tap still matters.
         let tapped = taps.try_iter().last().unwrap_or(first);

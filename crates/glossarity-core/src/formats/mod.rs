@@ -4,7 +4,9 @@
 //! the file comes from nor which application uses it.
 
 pub mod desktop_entry;
+pub mod fluent;
 pub mod mo;
+pub mod rust_tables;
 
 /// Texts as (original, translation).
 pub type Pairs = Vec<(String, String)>;

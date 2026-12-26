@@ -5,6 +5,7 @@ mod application;
 pub mod formats;
 pub mod gesture;
 mod index;
+pub mod integrations;
 mod label;
 pub mod sources;
 mod translator;

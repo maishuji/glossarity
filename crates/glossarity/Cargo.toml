@@ -10,6 +10,7 @@ publish = false
 [dependencies]
 cosmic-text = "0.19"
 glossarity-core = { path = "../glossarity-core" }
+log = "0.4"
 serde = "1"
 x11rb = { version = "0.14", features = ["image", "randr", "resource_manager", "shape", "xinput"] }
 zbus = "5"
