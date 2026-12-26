@@ -7,7 +7,7 @@ Glossarity is for people who run their desktop in a language they don't fully
 read yet.
 
 > **Status: early development.** It translates Korean labels to English on X11,
-> tested with Dolphin and Anki. There is no installer, tray icon or settings yet.
+> tested with Dolphin and Anki. There is no installer yet.
 
 ## Try it
 
@@ -18,11 +18,17 @@ applications with their Korean translations installed.
 cargo run --release
 ```
 
-Point at a Korean label and double-tap Left Ctrl. Stop with Ctrl+C in the
-terminal. Add `-- --debug` to print each lookup there.
+- **Translate:** point at a Korean label and double-tap Left Ctrl.
+- **Resize the text:** hold Ctrl and turn the mouse wheel while the popup is
+  visible. Each screen keeps its size.
+- **Settings:** click the 가 icon in the system tray. KDE may keep it behind the
+  arrow. You can also run `cargo run --release -- --settings`.
+- **Turn off or quit:** right-click the same icon.
+
+Add `-- --debug` to print each lookup in the terminal.
 
 Glossarity sees every key press, to recognise the double tap. It stores and sends
-none of them.
+none of them, and receives none while it is off.
 
 ## Goals
 

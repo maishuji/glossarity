@@ -4,6 +4,7 @@
 use std::error::Error;
 use std::time::{Duration, Instant};
 
+use glossarity_core::Settings;
 use x11rb::COPY_DEPTH_FROM_PARENT;
 use x11rb::connection::Connection;
 use x11rb::image::{BitsPerPixel, Image as XImage, ImageOrder as XImageOrder, ScanlinePad};
@@ -27,7 +28,16 @@ pub struct Popup {
     depth: u8,
     gc: Gcontext,
     scale: f32,
-    hide_at: Option<Instant>,
+    shown: Option<Shown>,
+}
+
+/// What is visible now.
+struct Shown {
+    pointer: (i32, i32),
+    monitor: Monitor,
+    label: Option<String>,
+    lines: Vec<String>,
+    hide_at: Instant,
 }
 
 impl Popup {
@@ -69,7 +79,7 @@ impl Popup {
             depth: screen.root_depth,
             gc,
             scale: desktop_scale(conn)?,
-            hide_at: None,
+            shown: None,
         })
     }
 
@@ -78,20 +88,115 @@ impl Popup {
         &mut self,
         conn: &impl Connection,
         renderer: &mut Renderer,
-        label: Option<&str>,
-        lines: &[&str],
+        settings: &Settings,
+        label: Option<String>,
+        lines: Vec<String>,
     ) -> Result<(), Box<dyn Error>> {
         let pointer = conn.query_pointer(self.root)?.reply()?;
-        let (x, y) = (i32::from(pointer.root_x), i32::from(pointer.root_y));
-        let monitor = self.monitor_at(conn, x, y)?;
-        let image = renderer.draw(
+        let pointer = (i32::from(pointer.root_x), i32::from(pointer.root_y));
+        let shown = Shown {
+            pointer,
+            monitor: self.monitor_at(conn, pointer)?,
             label,
             lines,
-            TEXT_SIZE * self.scale,
+            hide_at: Instant::now() + VISIBLE_FOR,
+        };
+        self.draw(conn, renderer, settings, &shown)?;
+        conn.map_window(self.window)?;
+        if self.shown.replace(shown).is_none() {
+            self.take_wheel(conn, true)?;
+        }
+        conn.flush()?;
+        Ok(())
+    }
+
+    /// Draws the visible popup again, after a change of the text size, and
+    /// keeps it longer on the screen.
+    pub fn refresh(
+        &mut self,
+        conn: &impl Connection,
+        renderer: &mut Renderer,
+        settings: &Settings,
+    ) -> Result<(), Box<dyn Error>> {
+        if let Some(mut shown) = self.shown.take() {
+            shown.hide_at = Instant::now() + VISIBLE_FOR;
+            self.draw(conn, renderer, settings, &shown)?;
+            self.shown = Some(shown);
+            conn.flush()?;
+        }
+        Ok(())
+    }
+
+    /// Name of the screen that shows the popup, if it is visible.
+    pub fn screen(&self) -> Option<&str> {
+        self.shown.as_ref().map(|shown| shown.monitor.name.as_str())
+    }
+
+    /// When to call `hide`, if the popup is visible.
+    pub fn hide_at(&self) -> Option<Instant> {
+        self.shown.as_ref().map(|shown| shown.hide_at)
+    }
+
+    pub fn hide(&mut self, conn: &impl Connection) -> Result<(), Box<dyn Error>> {
+        if self.shown.take().is_some() {
+            self.take_wheel(conn, false)?;
+            conn.unmap_window(self.window)?;
+            conn.flush()?;
+        }
+        Ok(())
+    }
+
+    /// Says if Ctrl is held, whatever has the keyboard.
+    pub fn ctrl_is_held(&self, conn: &impl Connection) -> Result<bool, Box<dyn Error>> {
+        let pointer = conn.query_pointer(self.root)?.reply()?;
+        Ok(pointer.mask.contains(KeyButMask::CONTROL))
+    }
+
+    /// Reserves Ctrl + wheel, so that the application below does not react to
+    /// it, or gives it back. An open menu still receives it.
+    fn take_wheel(&self, conn: &impl Connection, take: bool) -> Result<(), Box<dyn Error>> {
+        for button in [ButtonIndex::M4, ButtonIndex::M5] {
+            // Caps Lock and Num Lock count as modifiers too.
+            for locks in [0, 2, 16, 18_u16] {
+                let modifiers = ModMask::from(locks) | ModMask::CONTROL;
+                // If another program has it already, only the settings can
+                // change the size. That is not a reason to stop.
+                if take {
+                    let (events, mode) = (EventMask::BUTTON_PRESS, GrabMode::ASYNC);
+                    let (window, cursor) = (x11rb::NONE, x11rb::NONE);
+                    conn.grab_button(
+                        false, self.root, events, mode, mode, window, cursor, button, modifiers,
+                    )?
+                    .ignore_error();
+                } else {
+                    conn.ungrab_button(button, self.root, modifiers)?
+                        .ignore_error();
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Draws and places the window.
+    fn draw(
+        &self,
+        conn: &impl Connection,
+        renderer: &mut Renderer,
+        settings: &Settings,
+        shown: &Shown,
+    ) -> Result<(), Box<dyn Error>> {
+        let monitor = &shown.monitor;
+        let size = f32::from(settings.text_size_on(&monitor.name)) / 100.0;
+        let lines: Vec<&str> = shown.lines.iter().map(String::as_str).collect();
+        let image = renderer.draw(
+            shown.label.as_deref(),
+            &lines,
+            TEXT_SIZE * self.scale * size,
             u16::try_from(monitor.width)?,
         );
         let offset = (OFFSET * self.scale) as i32;
         let (width, height) = (i32::from(image.width), i32::from(image.height));
+        let (x, y) = shown.pointer;
         let geometry = ConfigureWindowAux::new()
             .x(place(x, width, offset, monitor.x, monitor.width))
             .y(place(y, height, offset, monitor.y, monitor.height))
@@ -99,23 +204,7 @@ impl Popup {
             .height(u32::from(image.height))
             .stack_mode(StackMode::ABOVE);
         conn.configure_window(self.window, &geometry)?;
-        self.set_content(conn, image)?;
-        conn.map_window(self.window)?;
-        conn.flush()?;
-        self.hide_at = Some(Instant::now() + VISIBLE_FOR);
-        Ok(())
-    }
-
-    /// When to call `hide`, if the popup is visible.
-    pub fn hide_at(&self) -> Option<Instant> {
-        self.hide_at
-    }
-
-    pub fn hide(&mut self, conn: &impl Connection) -> Result<(), Box<dyn Error>> {
-        self.hide_at = None;
-        conn.unmap_window(self.window)?;
-        conn.flush()?;
-        Ok(())
+        self.set_content(conn, image)
     }
 
     /// Makes the image the window's background, so the X server repaints it.
@@ -146,21 +235,25 @@ impl Popup {
     fn monitor_at(
         &self,
         conn: &impl Connection,
-        x: i32,
-        y: i32,
+        (x, y): (i32, i32),
     ) -> Result<Monitor, Box<dyn Error>> {
-        let monitors = conn.randr_get_monitors(self.root, true)?.reply()?.monitors;
-        let mut monitors = monitors.iter().map(|monitor| Monitor {
-            x: monitor.x.into(),
-            y: monitor.y.into(),
-            width: monitor.width.into(),
-            height: monitor.height.into(),
-        });
-        if let Some(monitor) = monitors.find(|monitor| monitor.contains(x, y)) {
-            return Ok(monitor);
+        for monitor in conn.randr_get_monitors(self.root, true)?.reply()?.monitors {
+            let (left, top) = (i32::from(monitor.x), i32::from(monitor.y));
+            let (width, height) = (i32::from(monitor.width), i32::from(monitor.height));
+            if (left..left + width).contains(&x) && (top..top + height).contains(&y) {
+                let name = conn.get_atom_name(monitor.name)?.reply()?.name;
+                return Ok(Monitor {
+                    name: String::from_utf8_lossy(&name).into_owned(),
+                    x: left,
+                    y: top,
+                    width,
+                    height,
+                });
+            }
         }
         let screen = conn.get_geometry(self.root)?.reply()?;
         Ok(Monitor {
+            name: "screen".to_owned(),
             x: 0,
             y: 0,
             width: screen.width.into(),
@@ -170,16 +263,12 @@ impl Popup {
 }
 
 struct Monitor {
+    /// Name of the output, such as `eDP`.
+    name: String,
     x: i32,
     y: i32,
     width: i32,
     height: i32,
-}
-
-impl Monitor {
-    fn contains(&self, x: i32, y: i32) -> bool {
-        (self.x..self.x + self.width).contains(&x) && (self.y..self.y + self.height).contains(&y)
-    }
 }
 
 /// Reads the scaling that desktops publish for X11 applications.

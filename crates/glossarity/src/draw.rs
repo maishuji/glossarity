@@ -10,6 +10,9 @@ const BORDER: [u8; 3] = [0x5c, 0x61, 0x69];
 const LABEL: [u8; 3] = [0xb0, 0xb6, 0xbf];
 const TRANSLATION: [u8; 3] = [0xf5, 0xf6, 0xf7];
 
+const ICON_ON: [u8; 3] = [0x2f, 0x7f, 0xd1];
+const ICON_OFF: [u8; 3] = [0x80, 0x85, 0x8c];
+
 /// Sizes relative to the text size.
 const LABEL_SIZE: f32 = 0.85;
 const LINE_HEIGHT: f32 = 1.4;
@@ -132,6 +135,49 @@ impl Renderer {
         image
     }
 
+    /// Draws the application's icon: the first Korean syllable in a rounded
+    /// square, grey while Glossarity is off. The result has four bytes for each
+    /// pixel: opacity, red, green, blue.
+    pub fn icon(&mut self, size: u16, enabled: bool) -> Vec<u8> {
+        let side = f32::from(size);
+        let color = if enabled { ICON_ON } else { ICON_OFF };
+        let mut buffer = self.lay_out("가", side * 0.72, side * 2.0);
+        let mut ink = Vec::new();
+        let white = Color::rgb(255, 255, 255);
+        buffer.draw(&mut self.fonts, &mut self.glyphs, white, |x, y, _, _, c| {
+            if c.a() > 0 {
+                ink.push((x, y, c.a()));
+            }
+        });
+        // Center what is visible, which is not the center of the line.
+        let middle = |values: &mut dyn Iterator<Item = i32>| {
+            let (low, high) = values.fold((i32::MAX, i32::MIN), |(low, high), value| {
+                (low.min(value), high.max(value))
+            });
+            (i64::from(low) + i64::from(high) + 1) as f32 / 2.0
+        };
+        let left = (side / 2.0 - middle(&mut ink.iter().map(|p| p.0))).round() as i32;
+        let top = (side / 2.0 - middle(&mut ink.iter().map(|p| p.1))).round() as i32;
+
+        let mut image = Image::new(size, size);
+        for y in 0..i32::from(size) {
+            for x in 0..i32::from(size) {
+                image.blend(x, y, color, 255);
+            }
+        }
+        for (x, y, opacity) in ink {
+            image.blend(left + x, top + y, [255; 3], opacity);
+        }
+        let mut pixels = Vec::with_capacity(image.pixels.len());
+        for (position, pixel) in image.pixels.as_chunks::<4>().0.iter().enumerate() {
+            let x = (position % usize::from(size)) as f32 + 0.5;
+            let y = (position / usize::from(size)) as f32 + 0.5;
+            let opacity = (rounded_square(x, y, side) * 255.0) as u8;
+            pixels.extend([opacity, pixel[2], pixel[1], pixel[0]]);
+        }
+        pixels
+    }
+
     fn lay_out(&mut self, text: &str, size: f32, width: f32) -> Buffer {
         // One paragraph, whatever the original contains.
         let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -144,6 +190,13 @@ impl Renderer {
         buffer.shape_until_scroll(&mut self.fonts, false);
         buffer
     }
+}
+
+/// How much of a pixel lies inside a square with rounded corners, from 0 to 1.
+fn rounded_square(x: f32, y: f32, side: f32) -> f32 {
+    let radius = side * 0.22;
+    let beyond = |at: f32| ((at - side / 2.0).abs() - (side / 2.0 - radius)).max(0.0);
+    (radius - beyond(x).hypot(beyond(y)) + 0.5).clamp(0.0, 1.0)
 }
 
 /// These tests need at least one installed font.
@@ -198,6 +251,26 @@ mod tests {
         let plain = renderer.draw(Some("a"), &["b c"], 20.0, WIDE);
         let broken = renderer.draw(Some("a"), &["b\n\nc\n"], 20.0, WIDE);
         assert_eq!(plain.height, broken.height);
+    }
+
+    #[test]
+    fn the_icon_is_rounded_and_shows_if_it_is_off() {
+        let mut renderer = Renderer::new("ko");
+        let (on, off) = (renderer.icon(22, true), renderer.icon(22, false));
+        assert_eq!(on.len(), 22 * 22 * 4);
+        assert_eq!(on[0], 0, "the corner is transparent");
+        let middle_of_top = 11 * 4;
+        assert_eq!(
+            on[middle_of_top..middle_of_top + 4],
+            [255, 0x2f, 0x7f, 0xd1]
+        );
+        assert_ne!(on, off);
+        let white = on
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .filter(|p| p[1..].iter().all(|&c| c > 200));
+        assert!(white.count() > 20, "the syllable is visible");
     }
 
     #[test]

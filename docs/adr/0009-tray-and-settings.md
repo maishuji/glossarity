@@ -33,5 +33,10 @@ tells the background process over D-Bus to apply them.
 - This adds an exception to [ADR 0006](0006-structure.md): two processes while
   the settings are open.
 - The D-Bus name also prevents a second copy from starting (REQ-11).
-- **To verify in M1:** the tray library, and how KDE places the icon.
+- Checked in M1: `ksni` 0.3 works with our D-Bus library. Its version 0.4 needs
+  `zbus` 6, which [ADR 0006](0006-structure.md) avoids. How KDE places the icon is
+  still to be seen in a real session.
+- A click while the window is open replaces the window, which could be hidden
+  behind others. Nothing is lost, since each change is saved at once.
+- Both processes write the settings file. Each change reads it again first.
 - Desktops without a tray, such as plain GNOME, need `glossarity --settings`.
