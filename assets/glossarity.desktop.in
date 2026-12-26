@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Glossarity
+GenericName=Label Translator
+GenericName[fr]=Traducteur d'étiquettes
+GenericName[ko]=라벨 번역기
+Comment=Ready tips for any label
+Comment[fr]=Traduit le texte de l'interface sous le pointeur
+Exec=@BINDIR@/glossarity
+Icon=glossarity
+Terminal=false
+Categories=Utility;Accessibility;
+Keywords=translate;label;korean;dictionary;
+StartupNotify=false
+StartupWMClass=glossarity

@@ -46,6 +46,10 @@ check "the menu turns it on again" grep -q 'enabled = true' "$SETTINGS"
 xdotool mousemove 30 30 click 1; sleep 1
 check "the open window has followed" grep -q 'enabled = false' "$SETTINGS"
 import -window root "${SHOT:-$DIR/shot}-window2.png" 2>/dev/null
+xdotool search --name '^Glossarity settings$' windowkill; sleep 0.5
+second=$("$BIN" --debug); sleep 2.5
+check "a second copy stops" grep -q 'already running' <<<"$second"
+check "and opens the settings of the first" test "$(windows)" -eq 1
 menu_click Quit
 check "the menu quits" test -z "$(ps -o pid= -p $app)"
 grep glossarity: "$DIR/out.log"

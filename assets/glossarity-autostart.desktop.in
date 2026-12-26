@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Glossarity
+Comment=Ready tips for any label
+Exec=@BINDIR@/glossarity
+Icon=glossarity
+Terminal=false
+NoDisplay=true
+StartupNotify=false

@@ -7,7 +7,7 @@
 
 use std::env;
 use std::error::Error;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command};
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -62,11 +62,13 @@ enum Request {
     Target(String),
 }
 
-/// Runs until the user quits.
+/// Runs until the user quits. If another copy runs already, opens its settings:
+/// that is what someone starting it again from the menu needs.
 pub fn run(debug: bool) -> Result<(), AnyError> {
     let (sender, events) = mpsc::channel();
     let Some(_name) = control::start(sender.clone())? else {
-        return Err("already running: use its tray icon or `glossarity --settings`".into());
+        println!("Glossarity is already running: opening its settings.");
+        return Ok(control::open_settings()?);
     };
     let path = settings::default_path();
     let settings = Settings::load(&path).unwrap_or_else(|error| {
@@ -385,10 +387,35 @@ impl Background {
             let _ = window.kill();
             let _ = window.wait();
         }
-        let program = env::current_exe();
-        match program.and_then(|program| Command::new(program).arg("--settings").spawn()) {
+        let window = env::current_exe()
+            .and_then(|program| Command::new(installed(&program)).arg("--settings").spawn());
+        match window {
             Ok(window) => self.window = Some(window),
             Err(error) => log::warn!("the settings window did not open: {error}"),
         }
+    }
+}
+
+/// After an update, Linux marks the path of the running program as deleted. The
+/// new version is at the same place.
+fn installed(program: &Path) -> PathBuf {
+    let path = program.to_string_lossy();
+    path.strip_suffix(" (deleted)")
+        .map_or_else(|| program.to_owned(), PathBuf::from)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::installed;
+    use std::path::Path;
+
+    #[test]
+    fn an_updated_program_is_found_again() {
+        let path = Path::new("/usr/local/bin/glossarity");
+        assert_eq!(installed(path), path);
+        assert_eq!(
+            installed(Path::new("/usr/local/bin/glossarity (deleted)")),
+            path
+        );
     }
 }
