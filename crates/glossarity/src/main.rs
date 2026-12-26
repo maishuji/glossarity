@@ -43,6 +43,7 @@ Usage: glossarity [OPTION]
 /// What to show, for a double tap at the given time.
 struct Answer {
     tapped: Instant,
+    application: String,
     label: Option<String>,
     lines: Vec<String>,
 }
@@ -107,7 +108,11 @@ fn run(debug: bool) -> Result<(), AnyError> {
                 if debug {
                     let label = answer.label.as_deref().unwrap_or("-");
                     let elapsed = answer.tapped.elapsed().as_millis();
-                    println!("{label}  =>  {}  [{elapsed} ms]", lines.join(" / "));
+                    let application = &answer.application;
+                    println!(
+                        "{label}  =>  {}  [{application}, {elapsed} ms]",
+                        lines.join(" / ")
+                    );
                 }
             }
             Err(RecvTimeoutError::Timeout) => popup.hide(&*conn)?,
@@ -171,39 +176,33 @@ fn look_up(
     while let Ok(first) = taps.recv() {
         // After a slow lookup, only the latest double tap still matters.
         let tapped = taps.try_iter().last().unwrap_or(first);
-        let (label, lines) = match translate(conn, root, &reader, &translator) {
-            Ok(Some((label, lines))) if lines.is_empty() => {
-                (Some(label), vec!["No translation found".to_owned()])
+        let target = pointer::target(conn, root)?;
+        let application = target.map_or_else(String::new, |target| application::name(target.pid));
+        let found = match &target {
+            Some(target) => reader.label_at(target),
+            None => Ok(None),
+        };
+        let (label, lines) = match found {
+            Ok(Some(label)) => {
+                let translations = translator.look_up(&label.text, &application);
+                let mut lines: Vec<_> = translations.into_iter().map(|t| t.text).collect();
+                if lines.is_empty() {
+                    lines.push("No translation found".to_owned());
+                }
+                (Some(label.text), lines)
             }
-            Ok(Some((label, lines))) => (Some(label), lines),
             Ok(None) => (None, vec!["No label found here".to_owned()]),
             Err(error) => {
-                eprintln!("glossarity: could not read the label: {error}");
+                eprintln!("glossarity: could not read a label of {application}: {error}");
                 (None, vec!["This label could not be read".to_owned()])
             }
         };
         answers.send(Answer {
             tapped,
+            application,
             label,
             lines,
         })?;
     }
     Ok(())
-}
-
-fn translate(
-    conn: &RustConnection,
-    root: Window,
-    reader: &Reader,
-    translator: &Translator,
-) -> Result<Option<(String, Vec<String>)>, AnyError> {
-    let Some(target) = pointer::target(conn, root)? else {
-        return Ok(None);
-    };
-    let Some(label) = reader.label_at(&target)? else {
-        return Ok(None);
-    };
-    let translations = translator.look_up(&label.text, &application::name(target.pid));
-    let lines = translations.into_iter().map(|t| t.text).collect();
-    Ok(Some((label.text, lines)))
 }

@@ -53,11 +53,14 @@ impl Reader {
             )?
             .body()
             .deserialize()?;
-        let bus = connection::Builder::address(address.as_str())?
-            .method_timeout(CALL_TIMEOUT)
-            .build()?;
+        let connect = || {
+            connection::Builder::address(address.as_str())?
+                .method_timeout(CALL_TIMEOUT)
+                .build()
+        };
+        let bus = connect()?;
         let open_menus = Arc::default();
-        watch_menus(&bus, Arc::clone(&open_menus))?;
+        watch_menus(&connect()?, bus.clone(), Arc::clone(&open_menus))?;
         Ok(Self { bus, open_menus })
     }
 
@@ -165,22 +168,29 @@ fn locked(menus: &Mutex<Vec<Element>>) -> MutexGuard<'_, Vec<Element>> {
     menus.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
-fn watch_menus(bus: &Connection, open: Arc<Mutex<Vec<Element>>>) -> Result<(), AnyError> {
+/// Listens on `events` and asks questions on `bus`. They must be different
+/// connections: a burst of events fills the queue of the first one, and a reply
+/// waiting behind them would never arrive.
+fn watch_menus(
+    events: &Connection,
+    bus: Connection,
+    open: Arc<Mutex<Vec<Element>>>,
+) -> Result<(), AnyError> {
     let rule = MatchRule::builder()
         .msg_type(message::Type::Signal)
         .interface("org.a11y.atspi.Event.Object")?
         .member("StateChanged")?
+        .arg(0, "showing")?
         .build();
-    let signals = MessageIterator::for_match_rule(rule, bus, None)?;
+    let signals = MessageIterator::for_match_rule(rule, events, None)?;
     // Applications send these events only when someone has asked for them.
-    bus.call_method(
+    events.call_method(
         Some(REGISTRY),
         "/org/a11y/atspi/registry",
         Some(REGISTRY),
         "RegisterEvent",
         &("object:state-changed:showing", Vec::<String>::new(), ""),
     )?;
-    let bus = bus.clone();
     thread::spawn(move || {
         for signal in signals.flatten() {
             let Some((element, showing)) = showing_change(&signal) else {

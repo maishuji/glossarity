@@ -28,7 +28,9 @@ because Qt reports unscaled sizes on a scaled display.
 
 - Tested on Dolphin: 20 of 20 labels exact at normal and 1.5x scale, usually in
   under 20 ms.
+- Events and questions need separate connections. On a shared one, a burst of
+  events blocks every reply; Anki did this. `scripts/busy-test.sh` covers it.
 - Menus opened before Glossarity starts are unknown to it.
 - One status bar label (`확대/축소:`) could not be read; the cause is unknown.
-- Only Dolphin has been tested. Electron applications and Zed may need OCR.
+- Dolphin and Anki can be read. Electron applications and Zed may need OCR.
 - Calls have a 500 ms limit so a stuck application cannot block the lookup long.
