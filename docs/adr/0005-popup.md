@@ -1,6 +1,6 @@
 # ADR 0005: A popup that takes neither focus nor clicks
 
-Status: Proposed
+Status: Accepted (2026-12-26)
 
 ## Context
 
