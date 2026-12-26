@@ -127,6 +127,32 @@ What we learned, and the real application must keep:
 
 Still to confirm: the real KDE session, Plasma menus, and other applications.
 
-### Steps 4 and 5
+### Steps 4 and 5: translation and the whole chain
 
-Not started.
+Tested on 2026-12-26 with the 20 labels of `dolphin-test.sh`: the window, a
+context menu and the hamburger menu.
+
+| Check | Normal scale | 1.5x scale |
+|---|---|---|
+| Labels read exactly | 20 of 20 | 20 of 20 |
+| Right English in the first three results | 19 of 20 | 19 of 20 |
+| Time from second tap to popup, at normal scale | 2 to 28 ms | |
+
+The missed label, from K3b, is translated in a `.desktop` file rather than a
+catalog.
+
+### Acceptance summary
+
+| Test | Result |
+|---|---|
+| Labels read | Passed |
+| Labels translated | Passed |
+| Menu stays open | Passed in the nested server |
+| Double taps detected | Passed in the nested server |
+| Ten minutes of normal typing | **To do**, in the real session |
+| Time to popup | Passed |
+| Plasma launcher and panel | **To do**, in the real session |
+
+The decision is pending until the owner has tried the whole chain in the real
+session. The choices made along the way are in the
+[decision records](adr/README.md).

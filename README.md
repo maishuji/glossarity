@@ -6,8 +6,9 @@ Point at a label in any application, press a shortcut, and see what it means.
 Glossarity is for people who run their desktop in a language they don't fully
 read yet.
 
-> **Status: planning.** Nothing is usable yet. The next step is a
-> [feasibility prototype](docs/m0-feasibility.md).
+> **Status: feasibility prototype.** It translates Korean labels in Dolphin on
+> X11. It is throwaway code, not an application to install. See how to
+> [run it](prototype/m0/README.md).
 
 ## Goals
 
@@ -31,4 +32,6 @@ X11 comes first. Wayland support is planned, starting with KDE.
 
 ## Documentation
 
-- [M0 feasibility plan](docs/m0-feasibility.md)
+- [M0 feasibility plan and results](docs/m0-feasibility.md)
+- [M0 prototype architecture](docs/m0-architecture.md)
+- [Decision records](docs/adr/README.md)
