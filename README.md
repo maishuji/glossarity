@@ -28,10 +28,12 @@ Glossarity is a lookup tool, not a language-learning application.
    already install.
 4. A small popup shows the result.
 
-X11 comes first. Wayland support is planned, starting with KDE.
+Glossarity targets X11. Wayland is an optional step for later, once the
+application is stable.
 
 ## Documentation
 
+- [Version 1.0 requirements](docs/prd/v1.md)
 - [M0 feasibility plan and results](docs/m0-feasibility.md)
 - [M0 prototype architecture](docs/m0-architecture.md)
 - [Decision records](docs/adr/README.md)
