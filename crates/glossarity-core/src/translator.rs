@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use crate::Application;
 use crate::sources::{Meaning, Source};
 
 pub const MAX_RESULTS: usize = 3;
@@ -33,7 +34,7 @@ impl Translator {
 
     /// Returns up to three translations: those from the application itself
     /// first, then the most frequent ones.
-    pub fn look_up(&self, label: &str, application: &str) -> Vec<Translation> {
+    pub fn look_up(&self, label: &str, application: &Application) -> Vec<Translation> {
         // "Save As" and "Save as" are one answer.
         let mut candidates: HashMap<String, Candidate> = HashMap::new();
         for source in &self.sources {
@@ -72,13 +73,14 @@ impl Translator {
 #[cfg(test)]
 mod tests {
     use super::Translator;
+    use crate::Application;
     use crate::sources::{Meaning, Source};
 
     /// Answers every label with the same meanings.
     struct Fixed(&'static str, &'static [(&'static str, bool)]);
 
     impl Source for Fixed {
-        fn look_up(&self, _: &str, _: &str) -> Vec<Meaning> {
+        fn look_up(&self, _: &str, _: &Application) -> Vec<Meaning> {
             let meaning = |&(text, own): &(&str, bool)| Meaning {
                 text: text.to_owned(),
                 own,
@@ -90,7 +92,8 @@ mod tests {
 
     fn answer(sources: Vec<Fixed>) -> Vec<(String, &'static str)> {
         let boxed = sources.into_iter().map(|s| Box::new(s) as _).collect();
-        let translations = Translator::new(boxed).look_up("되돌리기", "dolphin");
+        let translations =
+            Translator::new(boxed).look_up("되돌리기", &Application::new(1, "dolphin"));
         translations
             .into_iter()
             .map(|t| (t.text, t.source))

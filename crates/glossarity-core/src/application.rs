@@ -1,4 +1,4 @@
-//! Finds the name of a running program.
+//! The program that shows a label.
 
 use std::fs;
 use std::path::Path;
@@ -6,12 +6,34 @@ use std::path::Path;
 /// Linux cuts the short name of a process at this length.
 const SHORT_NAME_LENGTH: usize = 15;
 
-/// Returns the program's name, or an empty text if the process is gone.
-/// KDE applications name their catalog after it.
-pub fn name(pid: u32) -> String {
-    let short = fs::read_to_string(format!("/proc/{pid}/comm")).unwrap_or_default();
-    let executable = fs::read_link(format!("/proc/{pid}/exe")).unwrap_or_default();
-    complete(short.trim_end(), &executable)
+/// A running program.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Application {
+    pid: u32,
+    name: String,
+}
+
+impl Application {
+    pub fn new(pid: u32, name: &str) -> Self {
+        let name = name.to_owned();
+        Self { pid, name }
+    }
+
+    /// Finds the name of a process. It is empty if the process is gone.
+    pub fn from_pid(pid: u32) -> Self {
+        let short = fs::read_to_string(format!("/proc/{pid}/comm")).unwrap_or_default();
+        let executable = fs::read_link(format!("/proc/{pid}/exe")).unwrap_or_default();
+        Self::new(pid, &complete(short.trim_end(), &executable))
+    }
+
+    pub fn pid(&self) -> u32 {
+        self.pid
+    }
+
+    /// KDE applications name their catalog after it.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
 }
 
 /// Completes a short name that may have been cut. Other names are kept: the
@@ -27,7 +49,7 @@ fn complete(short: &str, executable: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{complete, name};
+    use super::{Application, complete};
     use std::path::Path;
 
     #[test]
@@ -47,6 +69,6 @@ mod tests {
 
     #[test]
     fn a_missing_process_has_no_name() {
-        assert_eq!(name(u32::MAX), "");
+        assert_eq!(Application::from_pid(u32::MAX).name(), "");
     }
 }

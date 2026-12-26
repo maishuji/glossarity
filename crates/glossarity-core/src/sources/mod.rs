@@ -9,6 +9,8 @@ use std::path::PathBuf;
 pub use catalogs::Catalogs;
 pub use desktop_entries::DesktopEntries;
 
+use crate::Application;
+
 /// One occurrence of a label, with its original text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Meaning {
@@ -21,9 +23,9 @@ pub struct Meaning {
 
 /// Something that can find meanings for a label.
 pub trait Source {
-    /// `application` is the name of the program that shows the label. The same
+    /// `application` is the program that shows the label. The same
     /// text may be returned several times: frequent meanings rank higher.
-    fn look_up(&self, label: &str, application: &str) -> Vec<Meaning>;
+    fn look_up(&self, label: &str, application: &Application) -> Vec<Meaning>;
 }
 
 /// Directories holding shared data, the user's own first (XDG Base Directory).
