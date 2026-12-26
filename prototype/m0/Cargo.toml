@@ -6,4 +6,6 @@ publish = false
 description = "Throwaway feasibility prototype for Glossarity"
 
 [dependencies]
+serde = "1.0.230"
 x11rb = { version = "0.14", features = ["shape", "xinput"] }
+zbus = "5"
