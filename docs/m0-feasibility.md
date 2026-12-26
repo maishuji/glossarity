@@ -74,9 +74,6 @@ Checked on Debian 12 with KDE Plasma 5.27.5 on X11:
 - Plasma exposes label text and positions through AT-SPI: 341 of 400 elements had
   a name.
 
-Not tested yet: reading the element under the pointer.
-Dolphin may need `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` to expose its labels.
-
 ## Results
 
 ### Steps 1 and 2: trigger and popup
@@ -95,9 +92,41 @@ nested X server without a window manager:
 A key release can arrive twice. The first version treated the second one as an
 interruption and missed most double taps; it is now ignored.
 
-Still to confirm in the real KDE session: Dolphin and Plasma menus, a physical
-keyboard, and ten minutes of normal typing.
+The owner then tried it in the real KDE session with a physical keyboard: the
+popup appears at the pointer and the tap speed feels right.
 
-### Steps 3 to 5
+Still to confirm there: ten minutes of normal typing.
+
+### Step 3: reading the label
+
+Tested on 2026-12-26 with Dolphin in Korean, in a nested X server:
+
+| Check | Normal scale | 1.5x scale, window moved |
+|---|---|---|
+| Window labels read exactly | 9 of 10 | 9 of 10 |
+| Context and hamburger menu entries read exactly | 13 of 13 | 13 of 13 |
+| Submenu entries, then back to the parent menu | 4 of 4 | Not tested |
+| Time to read a label | 2 to 17 ms | 2 to 17 ms, once 180 ms |
+
+The missed label is `확대/축소:` in the status bar. The cause is not known yet.
+
+What we learned, and the real application must keep:
+
+- **Ask open menus first.** Context menus are missing from Dolphin's accessibility
+  tree. Asking the window what is under the pointer returns the file list behind
+  the menu. Menus announce themselves when they open, so the reader remembers them.
+- **Match windows by shape, not position.** The reader compares each window's size
+  in X11 and in AT-SPI to convert the pointer position on scaled displays.
+- **Applications need the accessibility address.** They find it in the `AT_SPI_BUS`
+  property of the X display. The KDE session sets it, so Dolphin needs no special
+  setting; a nested server started without `-noreset` loses it.
+- **Some labels are not translated.** Dolphin shows a few in English even in
+  Korean, such as "Select Files and Folders".
+- **Shortcut letters are part of the text**, as in `새 창(W)`. Step 4 must remove
+  them.
+
+Still to confirm: the real KDE session, Plasma menus, and other applications.
+
+### Steps 4 and 5
 
 Not started.
