@@ -27,13 +27,14 @@ pub struct DesktopEntries {
 }
 
 impl DesktopEntries {
-    /// Reads the labels translated to `language`, such as `ko` or `zh_TW`.
+    /// Reads the labels translated to `language`, such as `ko` or `zh_TW`, with
+    /// their meanings in `target`, or in English if there is none.
     /// Missing directories and unreadable files are skipped.
-    pub fn load(data_directories: &[PathBuf], language: &str) -> Self {
+    pub fn load(data_directories: &[PathBuf], language: &str, target: &str) -> Self {
         let mut entries = Self::default();
         for data_directory in data_directories {
             for directory in DIRECTORIES {
-                entries.add_directory(&data_directory.join(directory), language);
+                entries.add_directory(&data_directory.join(directory), language, target);
             }
         }
         entries
@@ -44,18 +45,18 @@ impl DesktopEntries {
         self.index.labels()
     }
 
-    fn add_directory(&mut self, directory: &Path, language: &str) {
+    fn add_directory(&mut self, directory: &Path, language: &str, target: &str) {
         for entry in fs::read_dir(directory).into_iter().flatten().flatten() {
             let path = entry.path();
             // Links to directories are not followed: they could form a loop.
             if entry.file_type().is_ok_and(|kind| kind.is_dir()) {
-                self.add_directory(&path, language);
+                self.add_directory(&path, language, target);
             } else if path.extension().is_some_and(is_entry)
                 && let (Some(name), Ok(text)) = (path.file_stem(), fs::read_to_string(&path))
             {
                 self.index.add(
                     &name.to_string_lossy(),
-                    desktop_entry::parse(&text, language),
+                    desktop_entry::parse(&text, language, target),
                 );
             }
         }
@@ -102,7 +103,7 @@ Name[ko]=K3b로 데이터 프로젝트 만들기
         // A link back to the parent must not cause an endless search.
         std::os::unix::fs::symlink(&menus, menus.join("again")).unwrap();
 
-        let entries = DesktopEntries::load(&[data.path().into()], "ko");
+        let entries = DesktopEntries::load(&[data.path().into()], "ko", "en");
 
         let found = entries.look_up(
             "K3b로 데이터 프로젝트 만들기",

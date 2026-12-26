@@ -7,8 +7,11 @@ pub mod gesture;
 mod index;
 pub mod integrations;
 mod label;
+pub mod languages;
+pub mod settings;
 pub mod sources;
 mod translator;
 
 pub use application::Application;
+pub use settings::Settings;
 pub use translator::{MAX_RESULTS, Translation, Translator};

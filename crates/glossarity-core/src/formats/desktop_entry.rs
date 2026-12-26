@@ -5,28 +5,37 @@ use super::Pairs;
 /// Keys whose values are shown on screen.
 const KEYS: [&str; 3] = ["Name", "GenericName", "Comment"];
 
-/// Reads the labels translated to `language` as (original, translation) pairs.
-pub fn parse(text: &str, language: &str) -> Pairs {
+/// Reads the labels translated to `language`, each with its text in `target`,
+/// or in English if there is none.
+pub fn parse(text: &str, language: &str, target: &str) -> Pairs {
     let mut pairs = Vec::new();
     // The same key can appear in every group, so each group is read alone.
     for group in text.split("\n[") {
-        let mut labels = [const { (None, None) }; KEYS.len()];
+        let mut labels = [const { (None, None, None) }; KEYS.len()];
         for line in group.lines() {
             let Some((name, value)) = line.split_once('=') else {
                 continue;
             };
             let name = name.trim();
-            for (key, (original, translation)) in KEYS.iter().zip(&mut labels) {
+            for (key, (original, translation, meaning)) in KEYS.iter().zip(&mut labels) {
                 match name.strip_prefix(key) {
                     Some("") => *original = Some(value),
                     Some(suffix) if is_language(suffix, language) => *translation = Some(value),
+                    Some(suffix) if is_language(suffix, target) => *meaning = Some(value),
                     _ => {}
                 }
             }
         }
-        pairs.extend(labels.into_iter().filter_map(|(original, translation)| {
-            Some((unescape(original?.trim()), unescape(translation?.trim())))
-        }));
+        pairs.extend(
+            labels
+                .into_iter()
+                .filter_map(|(original, translation, meaning)| {
+                    Some((
+                        unescape(meaning.or(original)?.trim()),
+                        unescape(translation?.trim()),
+                    ))
+                }),
+        );
     }
     pairs
 }
@@ -84,9 +93,17 @@ Name[ko]=K3b로 데이터 프로젝트 만들기
             "Create data project with K3b",
             "K3b로 데이터 프로젝트 만들기",
         );
-        assert_eq!(parse(K3B, "ko"), [expected]);
-        assert!(parse(K3B, "k").is_empty());
-        assert!(parse(K3B, "fr").is_empty());
+        assert_eq!(parse(K3B, "ko", "en"), [expected]);
+        assert!(parse(K3B, "k", "en").is_empty());
+        assert!(parse(K3B, "fr", "en").is_empty());
+    }
+
+    #[test]
+    fn meanings_use_the_target_language_or_english() {
+        let text = "[Desktop Entry]\nName=Files\nName[ko]=파일\nName[fr]=Fichiers\n\
+                    Comment=Browse\nComment[ko]=탐색\n";
+        let expected = [pair("Fichiers", "파일"), pair("Browse", "탐색")];
+        assert_eq!(parse(text, "ko", "fr"), expected);
     }
 
     #[test]
@@ -109,18 +126,18 @@ Name=Other
             pair("Files", "파일 관리자"),
             pair("Browse files", "파일 탐색"),
         ];
-        assert_eq!(parse(text, "ko"), expected);
+        assert_eq!(parse(text, "ko", "en"), expected);
     }
 
     #[test]
     fn commands_and_search_words_are_not_labels() {
         let text = "[Desktop Entry]\nExec=a\nExec[ko]=b\nKeywords=c;d;\nKeywords[ko]=e;f;\n";
-        assert!(parse(text, "ko").is_empty());
+        assert!(parse(text, "ko", "en").is_empty());
     }
 
     #[test]
     fn escapes_are_decoded() {
         let text = "[Desktop Entry]\nName=a\\sb\\\\s\nName[ko]=가\\s나\\q\\";
-        assert_eq!(parse(text, "ko"), [pair("a b\\s", "가 나\\q\\")]);
+        assert_eq!(parse(text, "ko", "en"), [pair("a b\\s", "가 나\\q\\")]);
     }
 }

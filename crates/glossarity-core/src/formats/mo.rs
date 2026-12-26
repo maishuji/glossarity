@@ -1,9 +1,11 @@
 //! Compiled gettext catalogs (`.mo`).
 
-use super::Pairs;
+/// Separates a context from the original text in an identifier.
+const CONTEXT_END: char = '\x04';
 
-/// Reads a gettext `.mo` file as (original, translation) pairs.
-pub fn parse(data: &[u8]) -> Option<Pairs> {
+/// Reads a file as (identifier, translation) pairs. The identifier is the same
+/// in every language; [`original`] gives its English text.
+pub fn parse(data: &[u8]) -> Option<Vec<(String, String)>> {
     let bytes =
         |at: usize| -> Option<[u8; 4]> { data.get(at..at.checked_add(4)?)?.try_into().ok() };
     let read: fn([u8; 4]) -> u32 = match bytes(0)? {
@@ -25,7 +27,6 @@ pub fn parse(data: &[u8]) -> Option<Pairs> {
             continue;
         };
         // Layout: context \x04 singular \0 plural
-        let original = original.rsplit('\x04').next().unwrap_or_default();
         let first = |text: &str| text.split('\0').next().unwrap_or_default().to_owned();
         let (original, translation) = (first(original), first(translation));
         // The entry without an original holds the file's metadata.
@@ -34,6 +35,11 @@ pub fn parse(data: &[u8]) -> Option<Pairs> {
         }
     }
     Some(messages)
+}
+
+/// Returns the text of an identifier, without its context.
+pub fn original(identifier: &str) -> &str {
+    identifier.rsplit(CONTEXT_END).next().unwrap_or(identifier)
 }
 
 /// Builds a catalog for tests.
@@ -57,7 +63,7 @@ pub fn build(messages: &[(&str, &str)]) -> Vec<u8> {
 
 #[cfg(test)]
 mod tests {
-    use super::{build, parse};
+    use super::{build, original, parse};
 
     #[test]
     fn context_plural_and_metadata_are_handled() {
@@ -66,7 +72,7 @@ mod tests {
             ("@action\x04Cut", "잘라내기"),
             ("%1 file\0%1 files", "파일 %1개"),
         ]);
-        let expected = [("Cut", "잘라내기"), ("%1 file", "파일 %1개")];
+        let expected = [("@action\x04Cut", "잘라내기"), ("%1 file", "파일 %1개")];
         let messages = parse(&data).unwrap();
         assert!(
             messages
@@ -74,6 +80,12 @@ mod tests {
                 .map(|(a, b)| (a.as_str(), b.as_str()))
                 .eq(expected)
         );
+    }
+
+    #[test]
+    fn the_context_is_not_part_of_the_original() {
+        assert_eq!(original("@action\x04Cut"), "Cut");
+        assert_eq!(original("Cut"), "Cut");
     }
 
     #[test]

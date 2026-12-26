@@ -3,8 +3,9 @@
 //! Applications ship `.mo` files that map English to each language. We read
 //! them all and turn the mapping around.
 
+use std::collections::HashMap;
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use super::{Meaning, Source};
 use crate::Application;
@@ -18,22 +19,23 @@ pub struct Catalogs {
 
 impl Catalogs {
     /// Reads every catalog of `language`, such as `ko` or `zh_TW`, below the
-    /// data directories. Missing directories and damaged files are skipped.
-    pub fn load(data_directories: &[PathBuf], language: &str) -> Self {
+    /// data directories, with the meanings in `target`, or in English if there
+    /// is none. Missing directories and damaged files are skipped.
+    pub fn load(data_directories: &[PathBuf], language: &str, target: &str) -> Self {
         let mut catalogs = Self::default();
         for data_directory in data_directories {
-            let directory = data_directory
-                .join("locale")
-                .join(language)
-                .join("LC_MESSAGES");
-            for entry in fs::read_dir(directory).into_iter().flatten().flatten() {
-                let path = entry.path();
+            let locale = data_directory.join("locale");
+            let directory = |language| locale.join(language).join("LC_MESSAGES");
+            let files = fs::read_dir(directory(language)).into_iter().flatten();
+            for path in files.flatten().map(|entry| entry.path()) {
                 if path.extension().is_none_or(|extension| extension != "mo") {
                     continue;
                 }
-                if let (Some(name), Ok(data)) = (path.file_stem(), fs::read(&path)) {
-                    catalogs.add(&name.to_string_lossy(), &data);
-                }
+                let (Some(name), Some(file)) = (path.file_stem(), path.file_name()) else {
+                    continue;
+                };
+                let meanings = read(&directory(target).join(file)).into_iter().collect();
+                catalogs.add(&name.to_string_lossy(), read(&path), &meanings);
             }
         }
         catalogs
@@ -44,9 +46,22 @@ impl Catalogs {
         self.index.labels()
     }
 
-    fn add(&mut self, name: &str, data: &[u8]) {
-        self.index.add(name, mo::parse(data).unwrap_or_default());
+    fn add(&mut self, name: &str, labels: Messages, meanings: &HashMap<String, String>) {
+        let pairs = labels.into_iter().map(|(identifier, label)| {
+            let meaning = meanings.get(&identifier).filter(|text| !text.is_empty());
+            let meaning = meaning.map_or_else(|| mo::original(&identifier), String::as_str);
+            (meaning.to_owned(), label)
+        });
+        self.index.add(name, pairs.collect());
     }
+}
+
+/// Texts with their identifiers.
+type Messages = Vec<(String, String)>;
+
+fn read(path: &Path) -> Messages {
+    let data = fs::read(path).ok();
+    data.and_then(|data| mo::parse(&data)).unwrap_or_default()
 }
 
 impl Source for Catalogs {
@@ -79,7 +94,7 @@ mod tests {
             local.path().into(),
         ];
 
-        let catalogs = Catalogs::load(&directories, "ko");
+        let catalogs = Catalogs::load(&directories, "ko", "en");
 
         assert_eq!(catalogs.labels(), 2);
         let dolphin = Application::new(1, "dolphin");
@@ -87,5 +102,46 @@ mod tests {
         assert_eq!((cut[0].text.as_str(), cut[0].own), ("Cut", true));
         let copy = catalogs.look_up("복사(C)", &dolphin);
         assert_eq!((copy[0].text.as_str(), copy[0].own), ("Copy", false));
+    }
+
+    #[test]
+    fn meanings_use_the_target_language_or_english() {
+        let data = tempfile::tempdir().unwrap();
+        let write = |language: &str, messages: &[(&str, &str)]| {
+            let directory = data
+                .path()
+                .join("locale")
+                .join(language)
+                .join("LC_MESSAGES");
+            std::fs::create_dir_all(&directory).unwrap();
+            std::fs::write(directory.join("a.mo"), build(messages)).unwrap();
+        };
+        write(
+            "ko",
+            &[
+                ("menu\x04Open", "열기"),
+                ("state\x04Open", "열림"),
+                ("Cut", "잘라내기"),
+            ],
+        );
+        write(
+            "fr",
+            &[
+                ("menu\x04Open", "Ouvrir"),
+                ("state\x04Open", "Ouvert"),
+                ("Cut", ""),
+            ],
+        );
+
+        let catalogs = Catalogs::load(&[data.path().into()], "ko", "fr");
+
+        let look_up = |label| {
+            catalogs.look_up(label, &Application::new(1, "a"))[0]
+                .text
+                .clone()
+        };
+        assert_eq!(look_up("열기"), "Ouvrir");
+        assert_eq!(look_up("열림"), "Ouvert");
+        assert_eq!(look_up("잘라내기"), "Cut");
     }
 }
