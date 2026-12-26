@@ -1,6 +1,6 @@
 # ADR 0006: One process, with a desktop-independent core
 
-Status: Proposed
+Status: Accepted (2026-12-26)
 
 ## Context
 

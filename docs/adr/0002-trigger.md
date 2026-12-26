@@ -1,6 +1,6 @@
 # ADR 0002: Double tap through raw XInput2 events
 
-Status: Proposed
+Status: Accepted (2026-12-26)
 
 ## Context
 

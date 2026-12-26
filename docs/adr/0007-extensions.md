@@ -1,6 +1,6 @@
 # ADR 0007: Built-in extensions first
 
-Status: Proposed
+Status: Accepted (2026-12-26)
 
 ## Context
 

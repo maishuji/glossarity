@@ -1,6 +1,6 @@
 # ADR 0003: Read labels through AT-SPI, open menus first
 
-Status: Proposed
+Status: Accepted (2026-12-26)
 
 ## Context
 

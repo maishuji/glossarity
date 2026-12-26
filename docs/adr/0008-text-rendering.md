@@ -1,6 +1,6 @@
 # ADR 0008: Draw the popup with cosmic-text
 
-Status: Proposed
+Status: Accepted (2026-12-26)
 
 ## Context
 

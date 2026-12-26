@@ -37,3 +37,7 @@ application is stable.
 - [M0 feasibility plan and results](docs/m0-feasibility.md)
 - [M0 prototype architecture](docs/m0-architecture.md)
 - [Decision records](docs/adr/README.md)
+
+## Licence
+
+[MIT](LICENSE)

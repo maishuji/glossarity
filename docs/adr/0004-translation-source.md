@@ -1,6 +1,6 @@
 # ADR 0004: Translate with installed catalogs
 
-Status: Proposed
+Status: Accepted (2026-12-26)
 
 ## Context
 
