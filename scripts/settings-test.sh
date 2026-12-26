@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Acceptance check: settings, text size, on/off and single copy, in a private
-# session. Needs PyQt5. Run `cargo build --release` first and keep the mouse out
+# Acceptance check: settings, text size, and on/off, in a private session. Needs PyQt5. Run `cargo build --release` first and keep the mouse out
 # of the nested window.
 SCREEN=1000x700
 . "$(dirname "$0")/nested.sh"
@@ -73,8 +72,6 @@ check "nothing happens while off" test "$(answers)" -eq "$before"
 sed -i 's/^enabled.*/enabled = true/' "$SETTINGS"; reload; double_tap; sleep 0.5
 check "it works again when on" test "$(answers)" -gt "$before"
 
-second=$("$BIN" 2>&1); code=$?
-check "a second copy stops with a message" test "$code/${second%%:*}" = "1/glossarity"
 kill $app; sleep 0.5; start_glossarity; double_tap; sleep 0.5
 check "settings survive a restart" last "Paramètres\|Configur"
 grep glossarity: "$DIR/out.log"

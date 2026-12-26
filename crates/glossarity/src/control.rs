@@ -27,6 +27,10 @@ impl Control {
         // Sending fails only while the program is ending.
         let _ = self.events.send(Event::Reload);
     }
+
+    fn open_settings(&self) {
+        let _ = self.events.send(Event::OpenSettings);
+    }
 }
 
 /// Takes the name. The caller keeps the connection for as long as it runs.
@@ -45,7 +49,16 @@ pub fn start(events: Sender<Event>) -> zbus::Result<Option<Connection>> {
 /// Tells the background process to read the settings again. Fails if it does
 /// not run.
 pub fn reload() -> zbus::Result<()> {
+    call("Reload")
+}
+
+/// Asks the background process to open the settings window.
+pub fn open_settings() -> zbus::Result<()> {
+    call("OpenSettings")
+}
+
+fn call(method: &str) -> zbus::Result<()> {
     let connection = Builder::session()?.method_timeout(TIMEOUT).build()?;
-    connection.call_method(Some(NAME), PATH, Some(INTERFACE), "Reload", &())?;
+    connection.call_method(Some(NAME), PATH, Some(INTERFACE), method, &())?;
     Ok(())
 }
