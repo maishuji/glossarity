@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/glossarity-core"]
+members = ["crates/glossarity", "crates/glossarity-core"]
 # The M0 prototype is a separate, throwaway crate.
 exclude = ["prototype"]
 

@@ -25,8 +25,10 @@ already have. Use the system's fonts.
 
 - The window behaviour tested in M0 stays the same.
 - The drawing code does not depend on X11 and could serve Wayland later.
-- **To verify first in M1:** Korean text at 1x and 1.5x, memory use, and startup
-  time, since loading the system fonts can be slow. If this fails, use Pango and
-  Cairo.
+- Checked at the start of M1, with 3,152 font faces installed: fonts load in about
+  70 ms, the first popup takes under 50 ms and later ones a few milliseconds,
+  for about 10 MB of memory. Korean, Japanese and Traditional Chinese are drawn
+  correctly at 1x and 1.5x. Loading took one second in one run, so it must
+  happen at startup, not on the first lookup.
 - Shared Chinese characters look different in Japanese and Traditional Chinese.
   The font must follow the source language.
