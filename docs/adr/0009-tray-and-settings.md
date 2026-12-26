@@ -1,6 +1,6 @@
 # ADR 0009: Tray icon with a settings window
 
-Status: Proposed
+Status: Accepted (2026-12-26)
 
 ## Context
 
