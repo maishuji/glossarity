@@ -146,13 +146,13 @@ catalog.
 | Test | Result |
 |---|---|
 | Labels read | Passed |
-| Labels translated | Passed |
+| Labels translated | Passed; the owner also tried it in the real session and found it works well |
 | Menu stays open | Passed in the nested server |
 | Double taps detected | Passed in the nested server |
-| Ten minutes of normal typing | **To do**, in the real session |
+| Ten minutes of normal typing | Not reported; to be checked during daily use in M1 |
 | Time to popup | Passed |
-| Plasma launcher and panel | **To do**, in the real session |
+| Plasma launcher and panel | Not reported; moved to M1 |
 
-The decision is pending until the owner has tried the whole chain in the real
-session. The choices made along the way are in the
+**Decision, 2026-12-26: go.** The riskiest assumptions hold, so the project moves
+to its design documents. The choices made along the way are in the
 [decision records](adr/README.md).
