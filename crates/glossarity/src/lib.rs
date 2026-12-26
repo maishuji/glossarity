@@ -1,6 +1,5 @@
 //! Translates the interface label under the mouse pointer.
 
-pub mod application;
 pub mod draw;
 pub mod geometry;
 pub mod reader;

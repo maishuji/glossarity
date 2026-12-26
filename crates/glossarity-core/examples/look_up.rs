@@ -4,8 +4,8 @@
 use std::env;
 use std::time::Instant;
 
-use glossarity_core::Translator;
 use glossarity_core::sources::{Catalogs, DesktopEntries, data_directories};
+use glossarity_core::{Application, Translator};
 
 fn main() {
     let mut arguments = env::args().skip(1);
@@ -24,6 +24,7 @@ fn main() {
         start.elapsed().as_millis()
     );
     let translator = Translator::new(vec![Box::new(catalogs), Box::new(entries)]);
+    let application = Application::new(0, &application);
     for label in arguments {
         println!("{label}");
         for translation in translator.look_up(&label, &application) {

@@ -12,14 +12,13 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread;
 use std::time::Instant;
 
-use glossarity::application;
 use glossarity::draw::Renderer;
 use glossarity::reader::Reader;
 use glossarity::x11::pointer;
 use glossarity::x11::popup::Popup;
 use glossarity::x11::trigger::Trigger;
-use glossarity_core::Translator;
 use glossarity_core::sources::{Catalogs, DesktopEntries, data_directories};
+use glossarity_core::{Application, Translator};
 use x11rb::connection::Connection;
 use x11rb::protocol::xproto::Window;
 use x11rb::rust_connection::RustConnection;
@@ -43,7 +42,7 @@ Usage: glossarity [OPTION]
 /// What to show, for a double tap at the given time.
 struct Answer {
     tapped: Instant,
-    application: String,
+    application: Application,
     label: Option<String>,
     lines: Vec<String>,
 }
@@ -108,7 +107,7 @@ fn run(debug: bool) -> Result<(), AnyError> {
                 if debug {
                     let label = answer.label.as_deref().unwrap_or("-");
                     let elapsed = answer.tapped.elapsed().as_millis();
-                    let application = &answer.application;
+                    let application = answer.application.name();
                     println!(
                         "{label}  =>  {}  [{application}, {elapsed} ms]",
                         lines.join(" / ")
@@ -177,7 +176,10 @@ fn look_up(
         // After a slow lookup, only the latest double tap still matters.
         let tapped = taps.try_iter().last().unwrap_or(first);
         let target = pointer::target(conn, root)?;
-        let application = target.map_or_else(String::new, |target| application::name(target.pid));
+        let application = target.map_or_else(
+            || Application::new(0, "desktop"),
+            |target| Application::from_pid(target.pid),
+        );
         let found = match &target {
             Some(target) => reader.label_at(target),
             None => Ok(None),
@@ -193,7 +195,10 @@ fn look_up(
             }
             Ok(None) => (None, vec!["No label found here".to_owned()]),
             Err(error) => {
-                eprintln!("glossarity: could not read a label of {application}: {error}");
+                eprintln!(
+                    "glossarity: could not read a label of {}: {error}",
+                    application.name()
+                );
                 (None, vec!["This label could not be read".to_owned()])
             }
         };

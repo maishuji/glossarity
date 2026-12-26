@@ -2,6 +2,8 @@
 
 use std::collections::HashMap;
 
+use crate::Application;
+use crate::formats::Pairs;
 use crate::label::clean;
 use crate::sources::Meaning;
 
@@ -20,7 +22,7 @@ pub struct Index {
 
 impl Index {
     /// Adds the (original, translation) pairs of one file.
-    pub fn add(&mut self, file: &str, pairs: Vec<(String, String)>) {
+    pub fn add(&mut self, file: &str, pairs: Pairs) {
         let number = self.files.len();
         self.files.push(file.to_owned());
         for (original, translation) in pairs {
@@ -37,12 +39,17 @@ impl Index {
     }
 
     /// Returns one meaning for each time the label occurs.
-    pub fn look_up(&self, label: &str, application: &str, source: &'static str) -> Vec<Meaning> {
+    pub fn look_up(
+        &self,
+        label: &str,
+        application: &Application,
+        source: &'static str,
+    ) -> Vec<Meaning> {
         let originals = self.originals.get(&clean(label)).into_iter().flatten();
         originals
             .map(|original| Meaning {
                 text: original.text.clone(),
-                own: self.files[original.file] == application,
+                own: self.files[original.file] == application.name(),
                 source,
             })
             .collect()
