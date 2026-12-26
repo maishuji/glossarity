@@ -1,4 +1,4 @@
 .private/
 __pycache__/
 .venv/
-/target/
+target/

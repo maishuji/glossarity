@@ -74,9 +74,30 @@ Checked on Debian 12 with KDE Plasma 5.27.5 on X11:
 - Plasma exposes label text and positions through AT-SPI: 341 of 400 elements had
   a name.
 
-Not tested yet: the trigger, the popup, and reading the element under the pointer.
+Not tested yet: reading the element under the pointer.
 Dolphin may need `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1` to expose its labels.
 
 ## Results
 
-To be completed when the prototype runs.
+### Steps 1 and 2: trigger and popup
+
+Tested on 2026-12-26 with simulated keys and a small Qt 5 application, in a
+nested X server without a window manager:
+
+| Check | Result |
+|---|---|
+| Double taps detected with a menu open | 20 of 20 |
+| Menu closed by the gesture or the popup | Never |
+| Menu entries still respond to the mouse | Yes |
+| False triggers over 20 fast Ctrl+C, Ctrl+V pairs | 0 |
+| False triggers over 5 quick Ctrl+clicks | 0 |
+
+A key release can arrive twice. The first version treated the second one as an
+interruption and missed most double taps; it is now ignored.
+
+Still to confirm in the real KDE session: Dolphin and Plasma menus, a physical
+keyboard, and ten minutes of normal typing.
+
+### Steps 3 to 5
+
+Not started.
