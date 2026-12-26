@@ -1,21 +1,13 @@
 #!/usr/bin/env bash
 # Acceptance check: 20 labels of Dolphin in Korean, in a nested X server.
 # Usage: scripts/dolphin-test.sh [scale]
-# Needs Xephyr, xdotool, xprop and Dolphin with its Korean translations. Run
-# `cargo build --release` first and keep the mouse out of the nested window. Positions
-# match Dolphin 22.12 with its default layout.
+# Needs Dolphin 22.12 with its default layout and Korean translations. Run
+# `cargo build --release` first and keep the mouse out of the nested window.
 SCALE=${1:-1}
-BIN=$(cd "$(dirname "$0")/.." && pwd)/target/release/glossarity
-DIR=$(mktemp -d); mkdir "$DIR/home" "$DIR/files"; touch "$DIR/files/a.txt"
+SCREEN=1700x1000
+. "$(dirname "$0")/nested.sh"
+mkdir "$DIR/home" "$DIR/files"; touch "$DIR/files/a.txt"
 
-address=$(gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus \
-  --method org.a11y.Bus.GetAddress | sed "s/^('//;s/',)\$//")
-# Without -noreset the server forgets the property set below.
-Xephyr :81 -noreset -screen 1700x1000 -title "Glossarity test" >/dev/null 2>&1 &
-server=$!
-sleep 2
-export DISPLAY=:81
-xprop -root -f AT_SPI_BUS 8s -set AT_SPI_BUS "$address"
 env -u QT_SCREEN_SCALE_FACTORS QT_SCALE_FACTOR="$SCALE" LANGUAGE=ko LC_ALL=ko_KR.UTF-8 \
   XDG_CONFIG_HOME="$DIR/home" XDG_DATA_HOME="$DIR/home" XDG_CACHE_HOME="$DIR/home" \
   dolphin --new-window "$DIR/files" >/dev/null 2>&1 &
@@ -23,9 +15,7 @@ dolphin=$!
 sleep 6
 # Only for Glossarity: Dolphin, already started, would apply it on top of its own.
 echo "Xft.dpi: $(python3 -c "print(round(96 * $SCALE))")" | xrdb -merge
-stdbuf -oL "$BIN" --debug >"$DIR/out.log" 2>&1 &
-app=$!
-sleep 4
+start_glossarity
 head -1 "$DIR/out.log"
 
 read_ok=0; translated=0; total=0
@@ -34,9 +24,7 @@ check() { # x y label english
   local before line shown
   xdotool mousemove $(at "$1" "$2"); sleep 0.5
   before=$(wc -l <"$DIR/out.log")
-  for _ in 1 2; do
-    xdotool keydown Control_L; sleep 0.05; xdotool keyup Control_L; sleep 0.1
-  done
+  double_tap
   sleep 0.8
   line=$(tail -n +$((before + 1)) "$DIR/out.log" | head -1)
   total=$((total + 1)); shown=MISS
@@ -78,6 +66,3 @@ grep -o '[0-9]* ms' "$DIR/out.log" | tail -n +2 | sort -n | awk '{t[NR]=$1} END 
 grep glossarity: "$DIR/out.log"
 
 kill $app $dolphin
-sleep 0.5
-kill $server
-rm -r "$DIR"
