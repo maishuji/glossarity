@@ -7,7 +7,7 @@ Glossarity is for people who run their desktop in a language they don't fully
 read yet.
 
 > **Status: early development.** It translates Korean labels to English on X11,
-> tested with Dolphin. There is no installer, tray icon or settings yet.
+> tested with Dolphin and Anki. There is no installer, tray icon or settings yet.
 
 ## Try it
 

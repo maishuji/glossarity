@@ -1,16 +1,20 @@
 //! Looks labels up in the files installed on this computer:
 //! `cargo run --release --example look_up -- dolphin 잘라내기 복사`
+//!
+//! Applications with their own integration must be running, and are given by
+//! their process number.
 
 use std::env;
 use std::time::Instant;
 
+use glossarity_core::integrations::{self, ApplicationTexts};
 use glossarity_core::sources::{Catalogs, DesktopEntries, data_directories};
 use glossarity_core::{Application, Translator};
 
 fn main() {
     let mut arguments = env::args().skip(1);
     let Some(application) = arguments.next() else {
-        eprintln!("usage: look_up APPLICATION LABEL...");
+        eprintln!("usage: look_up NAME|PID LABEL...");
         std::process::exit(2);
     };
     let start = Instant::now();
@@ -23,11 +27,24 @@ fn main() {
         entries.labels(),
         start.elapsed().as_millis()
     );
-    let translator = Translator::new(vec![Box::new(catalogs), Box::new(entries)]);
-    let application = Application::new(0, &application);
+    let applications = ApplicationTexts::new(integrations::all(), "ko", "en");
+    let translator = Translator::new(vec![
+        Box::new(applications),
+        Box::new(catalogs),
+        Box::new(entries),
+    ]);
+    let application = match application.parse() {
+        Ok(pid) => Application::from_pid(pid),
+        Err(_) => Application::new(0, &application),
+    };
     for label in arguments {
-        println!("{label}");
-        for translation in translator.look_up(&label, &application) {
+        let start = Instant::now();
+        let translations = translator.look_up(&label, &application);
+        println!(
+            "{label}  ({:.1} ms)",
+            start.elapsed().as_secs_f32() * 1000.0
+        );
+        for translation in translations {
             println!("    {}  [{}]", translation.text, translation.source);
         }
     }
