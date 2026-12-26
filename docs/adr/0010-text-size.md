@@ -1,6 +1,6 @@
 # ADR 0010: Text size follows the desktop, then the user
 
-Status: Proposed
+Status: Accepted (2026-12-26)
 
 ## Context
 

@@ -13,8 +13,8 @@ owner's approval and can change.
 | [0006: One process, with a desktop-independent core](0006-structure.md) | Accepted |
 | [0007: Built-in extensions first](0007-extensions.md) | Accepted |
 | [0008: Draw the popup with cosmic-text](0008-text-rendering.md) | Accepted |
-| [0009: Tray icon with a settings window](0009-tray-and-settings.md) | Proposed |
-| [0010: Text size follows the desktop, then the user](0010-text-size.md) | Proposed |
+| [0009: Tray icon with a settings window](0009-tray-and-settings.md) | Accepted |
+| [0010: Text size follows the desktop, then the user](0010-text-size.md) | Accepted |
 
 Records 0002 to 0005 were tested by the [M0 prototype](../m0-feasibility.md).
 Records 0006 to 0010 describe the design of version 1.0.
