@@ -15,7 +15,7 @@ owner's approval and can change.
 | [0008: Draw the popup with cosmic-text](0008-text-rendering.md) | Accepted |
 | [0009: Tray icon with a settings window](0009-tray-and-settings.md) | Accepted |
 | [0010: Text size follows the desktop, then the user](0010-text-size.md) | Accepted |
-| [0011: Integrate applications one small module at a time](0011-application-integrations.md) | Proposed |
+| [0011: Integrate applications one small module at a time](0011-application-integrations.md) | Accepted |
 
 Records 0002 to 0005 were tested by the [M0 prototype](../m0-feasibility.md).
 Records 0006 to 0011 describe the design of version 1.0.
