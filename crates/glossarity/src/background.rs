@@ -23,13 +23,13 @@ use x11rb::connection::Connection;
 use x11rb::protocol::xproto::Window;
 use x11rb::rust_connection::RustConnection;
 
+use crate::control;
 use crate::draw::Renderer;
 use crate::reader::Reader;
 use crate::tray::{self, Tray};
 use crate::x11::pointer;
 use crate::x11::popup::Popup;
 use crate::x11::trigger::{self, Action, Trigger};
-use crate::{LANGUAGE, control};
 
 type AnyError = Box<dyn Error>;
 
@@ -58,8 +58,11 @@ pub struct Answer {
 /// Work for the lookup thread.
 enum Request {
     LookUp(Instant),
-    /// Use another target language.
-    Target(String),
+    /// Use other languages.
+    Languages {
+        source: String,
+        target: String,
+    },
 }
 
 /// Runs until the user quits. If another copy runs already, opens its settings:
@@ -93,14 +96,13 @@ pub fn run(debug: bool) -> Result<(), AnyError> {
         conn: Arc::clone(&conn),
         root,
         debug,
+        source: settings.source.clone(),
         target: settings.target.clone(),
         answers: sender.clone(),
     };
     spawn("lookup", sender.clone(), move || lookup.run(&work))?;
 
-    let mut renderer = Renderer::new(LANGUAGE);
-    // The first drawing loads the fonts it needs: do it before it matters.
-    renderer.draw(Some("가"), &["A"], 20.0, 100);
+    let mut renderer = renderer(&settings.source);
     let tray = tray::start(&mut renderer, settings.enabled, sender)
         .inspect_err(|error| log::warn!("no tray icon, use `glossarity --settings`: {error}"))
         .ok();
@@ -119,6 +121,14 @@ pub fn run(debug: bool) -> Result<(), AnyError> {
         resized: false,
     };
     background.run(&events)
+}
+
+/// Prepares the fonts for labels in a language.
+fn renderer(source: &str) -> Renderer {
+    let mut renderer = Renderer::new(source);
+    // The first drawing loads the fonts it needs: do it before it matters.
+    renderer.draw(Some("가あ中"), &["A"], 20.0, 100);
+    renderer
 }
 
 /// Starts a thread, and reports when it ends.
@@ -160,6 +170,7 @@ struct Lookup {
     conn: Arc<RustConnection>,
     root: Window,
     debug: bool,
+    source: String,
     target: String,
     answers: Sender<Event>,
 }
@@ -171,15 +182,15 @@ impl Lookup {
         let mut translator = self.load();
         while let Ok(first) = work.recv() {
             // After a slow lookup, only the latest double tap still matters.
-            let (mut tapped, mut target) = (None, None);
+            let (mut tapped, mut languages) = (None, None);
             for request in std::iter::once(first).chain(work.try_iter()) {
                 match request {
                     Request::LookUp(at) => tapped = Some(at),
-                    Request::Target(language) => target = Some(language),
+                    Request::Languages { source, target } => languages = Some((source, target)),
                 }
             }
-            if let Some(target) = target {
-                self.target = target;
+            if let Some((source, target)) = languages {
+                (self.source, self.target) = (source, target);
                 translator = self.load();
             }
             if let Some(tapped) = tapped {
@@ -193,18 +204,19 @@ impl Lookup {
     fn load(&self) -> Translator {
         let start = Instant::now();
         let directories = data_directories();
-        let catalogs = Catalogs::load(&directories, LANGUAGE, &self.target);
-        let entries = DesktopEntries::load(&directories, LANGUAGE, &self.target);
+        let catalogs = Catalogs::load(&directories, &self.source, &self.target);
+        let entries = DesktopEntries::load(&directories, &self.source, &self.target);
         if self.debug {
             println!(
-                "ready: {} labels in catalogs, {} in desktop files  [{}, {} ms]",
+                "ready: {} labels in catalogs, {} in desktop files  [{} to {}, {} ms]",
                 catalogs.labels(),
                 entries.labels(),
+                self.source,
                 self.target,
                 start.elapsed().as_millis()
             );
         }
-        let applications = ApplicationTexts::new(integrations::all(), LANGUAGE, &self.target);
+        let applications = ApplicationTexts::new(integrations::all(), &self.source, &self.target);
         Translator::new(vec![
             Box::new(applications),
             Box::new(catalogs),
@@ -371,9 +383,14 @@ impl Background {
                 println!("{}", if enabled { "on" } else { "off" });
             }
         }
-        if self.settings.target != old.target {
+        if self.settings.source != old.source {
+            // Shared Chinese characters follow the language of the labels.
+            self.renderer = renderer(&self.settings.source);
+        }
+        if (&self.settings.source, &self.settings.target) != (&old.source, &old.target) {
+            let source = self.settings.source.clone();
             let target = self.settings.target.clone();
-            self.requests.send(Request::Target(target))?;
+            self.requests.send(Request::Languages { source, target })?;
         }
         self.popup
             .refresh(&*self.conn, &mut self.renderer, &self.settings)

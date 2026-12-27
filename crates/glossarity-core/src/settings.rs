@@ -18,6 +18,8 @@ const TEXT_SIZE_STEP: i32 = 10;
 #[serde(default)]
 pub struct Settings {
     pub enabled: bool,
+    /// Language of the interface, such as `ko` or `ja`.
+    pub source: String,
     /// Language of the translations, such as `en` or `fr`.
     pub target: String,
     /// Default text size in percent.
@@ -30,6 +32,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             enabled: true,
+            source: "ko".to_owned(),
             target: "en".to_owned(),
             text_size: 100,
             screens: BTreeMap::new(),
@@ -112,6 +115,7 @@ mod tests {
         fs::write(&path, "enabled = false\nunknown = 1\n").unwrap();
         let settings = Settings::load(&path).unwrap();
         assert!(!settings.enabled);
+        assert_eq!(settings.source, "ko");
         assert_eq!(settings.target, "en");
 
         fs::write(&path, "enabled = maybe").unwrap();

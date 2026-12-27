@@ -14,7 +14,9 @@ app = QtWidgets.QApplication([])
 window = Window()
 window.setGeometry(50, 50, 500, 300)
 label = QtWidgets.QLabel("설정", window)
-label.setGeometry(0, 0, 500, 300)
+label.setGeometry(0, 0, 500, 220)
+japanese = QtWidgets.QLabel("設定", window)
+japanese.setGeometry(0, 220, 500, 80)
 window.show()
 app.exec()
 P
@@ -74,6 +76,15 @@ check "it works again when on" test "$(answers)" -gt "$before"
 
 kill $app; sleep 0.5; start_glossarity; double_tap; sleep 0.5
 check "settings survive a restart" last "Paramètres\|Configur"
+
+sed -i 's/^source.*/source = "ja"/; s/^target.*/target = "en"/' "$SETTINGS"; reload
+xdotool mousemove 80 310; sleep 0.3
+double_tap; sleep 0.5
+check "the source language changes while running" last "設定.*Setting\|設定.*Configur"
+shot "${SHOT:-$DIR/shot}-ja.png"
+sleep 4.5
+xdotool mousemove 80 200; sleep 0.3; double_tap; sleep 0.5
+check "labels of the former language are no longer translated" last "No translation found"
 grep glossarity: "$DIR/out.log"
 echo "$passed/$total passed"
 kill $app $window
