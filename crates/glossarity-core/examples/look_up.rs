@@ -1,8 +1,9 @@
 //! Looks labels up in the files installed on this computer:
 //! `cargo run --release --example look_up -- dolphin 잘라내기 복사`
 //!
-//! Set `TARGET=fr` for another language than English. Applications with their own integration must be running, and are given by
-//! their process number.
+//! Set `SOURCE=ja` for labels in another language than Korean, and `TARGET=fr` for
+//! another translation than English. Applications with their own integration must
+//! be running, and are given by their process number.
 
 use std::env;
 use std::time::Instant;
@@ -17,18 +18,19 @@ fn main() {
         eprintln!("usage: look_up NAME|PID LABEL...");
         std::process::exit(2);
     };
+    let source = env::var("SOURCE").unwrap_or("ko".to_owned());
     let target = env::var("TARGET").unwrap_or("en".to_owned());
     let start = Instant::now();
     let directories = data_directories();
-    let catalogs = Catalogs::load(&directories, "ko", &target);
-    let entries = DesktopEntries::load(&directories, "ko", &target);
+    let catalogs = Catalogs::load(&directories, &source, &target);
+    let entries = DesktopEntries::load(&directories, &source, &target);
     println!(
         "{} labels in catalogs, {} in desktop files, {} ms",
         catalogs.labels(),
         entries.labels(),
         start.elapsed().as_millis()
     );
-    let applications = ApplicationTexts::new(integrations::all(), "ko", &target);
+    let applications = ApplicationTexts::new(integrations::all(), &source, &target);
     let translator = Translator::new(vec![
         Box::new(applications),
         Box::new(catalogs),

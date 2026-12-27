@@ -20,10 +20,12 @@ const REFRESH: Duration = Duration::from_millis(500);
 /// Opens the window and returns when it is closed.
 pub fn run() -> Result<(), Box<dyn Error>> {
     let path = settings::default_path();
+    let directories = data_directories();
     let window = SettingsWindow {
         settings: Settings::load(&path)?,
         path,
-        languages: languages::available(&data_directories()),
+        sources: languages::sources(&directories),
+        targets: languages::targets(&directories),
         read_at: Instant::now(),
         message: None,
     };
@@ -31,8 +33,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
         viewport: egui::ViewportBuilder::default()
             .with_title("Glossarity settings")
             .with_app_id("glossarity")
-            .with_inner_size([460.0, 300.0])
-            .with_min_inner_size([400.0, 260.0]),
+            .with_inner_size([460.0, 340.0])
+            .with_min_inner_size([400.0, 300.0]),
         ..Default::default()
     };
     let create = |context: &eframe::CreationContext| {
@@ -51,7 +53,8 @@ pub fn run() -> Result<(), Box<dyn Error>> {
 struct SettingsWindow {
     path: PathBuf,
     settings: Settings,
-    languages: Vec<Language>,
+    sources: Vec<Language>,
+    targets: Vec<Language>,
     read_at: Instant,
     /// Problem with the last change.
     message: Option<String>,
@@ -69,22 +72,18 @@ impl SettingsWindow {
         }
     }
 
-    fn language_row(&mut self, ui: &mut egui::Ui) {
+    fn source_row(&mut self, ui: &mut egui::Ui) {
+        ui.label("Translate from");
+        let (current, other) = (&self.settings.source, &self.settings.target);
+        if let Some(source) = language_box(ui, "source", &self.sources, current, other) {
+            self.change(|settings| settings.source = source);
+        }
+    }
+
+    fn target_row(&mut self, ui: &mut egui::Ui) {
         ui.label("Translate to");
-        let current = self.settings.target.as_str();
-        let mut names = self.languages.iter();
-        let name = names.find(|(code, _)| *code == current);
-        let mut chosen = None;
-        egui::ComboBox::from_id_salt("target")
-            .selected_text(name.map_or(current, |(_, name)| name))
-            .show_ui(ui, |ui| {
-                for (code, name) in &self.languages {
-                    if ui.selectable_label(*code == current, *name).clicked() {
-                        chosen = Some((*code).to_owned());
-                    }
-                }
-            });
-        if let Some(target) = chosen {
+        let (current, other) = (&self.settings.target, &self.settings.source);
+        if let Some(target) = language_box(ui, "target", &self.targets, current, other) {
             self.change(|settings| settings.target = target);
         }
     }
@@ -117,6 +116,29 @@ impl SettingsWindow {
     }
 }
 
+/// Shows a list of languages and returns a new choice. `other` is left out:
+/// translating a language to itself is useless.
+fn language_box(
+    ui: &mut egui::Ui,
+    id: &str,
+    languages: &[Language],
+    current: &str,
+    other: &str,
+) -> Option<String> {
+    let name = languages.iter().find(|(code, _)| *code == current);
+    let mut chosen = None;
+    egui::ComboBox::from_id_salt(id)
+        .selected_text(name.map_or(current, |(_, name)| name))
+        .show_ui(ui, |ui| {
+            for (code, name) in languages.iter().filter(|(code, _)| *code != other) {
+                if ui.selectable_label(*code == current, *name).clicked() {
+                    chosen = Some((*code).to_owned());
+                }
+            }
+        });
+    chosen
+}
+
 impl eframe::App for SettingsWindow {
     fn ui(&mut self, ui: &mut egui::Ui, _: &mut eframe::Frame) {
         // A value being dragged is not saved yet: reading would reset it.
@@ -143,7 +165,9 @@ impl eframe::App for SettingsWindow {
                 .num_columns(2)
                 .spacing([24.0, 12.0])
                 .show(ui, |ui| {
-                    self.language_row(ui);
+                    self.source_row(ui);
+                    ui.end_row();
+                    self.target_row(ui);
                     ui.end_row();
                     self.size_row(ui);
                     ui.end_row();

@@ -13,7 +13,8 @@ Requirements:
 
 - Linux with an X11 session
 - a recent stable [Rust toolchain](https://rustup.rs)
-- at least one application displayed in Korean
+- at least one application displayed in Korean, or in another language chosen in the
+  settings
 
 ```sh
 git clone https://github.com/maishuji/glossarity.git
@@ -21,7 +22,7 @@ cd glossarity
 make run
 ```
 
-Point at a Korean label and press Left Ctrl twice. The translation appears next to
+Point at a label and press Left Ctrl twice. The translation appears next to
 the pointer.
 
 ## Overview
@@ -35,9 +36,9 @@ The project is at an early stage. Current support:
 
 | | Status |
 |---|---|
-| Source language | Korean. Japanese and Traditional Chinese are planned. |
+| Source language | Korean by default. The settings offer the other languages installed on the system, which have had little testing so far. |
 | Target language | English by default, or another language installed on the system |
-| Applications | Tested with Dolphin, GNOME Files and Anki. Other applications may work if they support AT-SPI. |
+| Applications | Tested in Korean with Dolphin, GNOME Files and Anki. Other applications may work if they support AT-SPI. |
 | Display server | X11. Wayland is not supported. |
 
 Known limitations:
