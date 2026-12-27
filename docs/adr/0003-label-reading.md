@@ -32,5 +32,13 @@ because Qt reports unscaled sizes on a scaled display.
   events blocks every reply; Anki did this. `scripts/busy-test.sh` covers it.
 - Menus opened before Glossarity starts are unknown to it.
 - One status bar label (`확대/축소:`) could not be read; the cause is unknown.
-- Dolphin and Anki can be read. Electron applications and Zed may need OCR.
+- GTK needs its own handling, added on 2026-12-27. Its menus are not announced as
+  popup menus, GTK 4 often does not answer what is under a point, and windows have
+  an invisible shadow that the tree leaves out. The reader then searches the
+  application and compares positions. `scripts/gtk3-test.sh` and
+  `scripts/gtk4-test.sh` cover it.
+- That search sends requests in groups. One at a time, a busy GNOME Files needed up
+  to a second. It now usually takes under 50 ms.
+- Icons without a text in GTK 4 give no label.
+- Dolphin, GNOME Files and Anki can be read. Electron applications and Zed may need OCR.
 - Calls have a 500 ms limit so a stuck application cannot block the lookup long.
