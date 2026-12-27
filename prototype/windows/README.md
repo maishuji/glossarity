@@ -19,6 +19,17 @@ cargo run --release --bin glossarity                 # step 5: whole chain
 `strings` and `glossarity` translate from Korean to English. To try them with other
 installed languages, add for example `--from en-US --to fr-FR`.
 
+To install step 5 as the `glossarity` command, run this from the root of the
+repository. It needs [GNU Make](https://community.chocolatey.org/packages/make):
+
+```powershell
+make install-windows      # in %USERPROFILE%\.cargo\bin, for your user only
+make uninstall-windows
+```
+
+Installing starts nothing. The `glossarity` command listens to the keyboard until you
+press Ctrl+C in its terminal.
+
 Tests:
 
 ```powershell
