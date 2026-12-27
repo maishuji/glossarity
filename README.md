@@ -37,7 +37,7 @@ The project is at an early stage. Current support:
 |---|---|
 | Source language | Korean. Japanese and Traditional Chinese are planned. |
 | Target language | English by default, or another language installed on the system |
-| Applications | Tested with Dolphin and Anki. Other applications may work if they support AT-SPI. |
+| Applications | Tested with Dolphin, GNOME Files and Anki. Other applications may work if they support AT-SPI. |
 | Display server | X11. Wayland is not supported. |
 
 Known limitations:
@@ -83,8 +83,8 @@ make fmt         # formatting check
 make acceptance  # tests with real windows, in a nested X server
 ```
 
-The acceptance tests take a few minutes. They need Xephyr, xdotool, and Dolphin
-with its Korean translations.
+The acceptance tests take a few minutes. They need Xephyr, xdotool, KWin, the
+Python bindings of Qt 5, GTK 3 and GTK 4, and Dolphin with its Korean translations.
 
 Documentation:
 
