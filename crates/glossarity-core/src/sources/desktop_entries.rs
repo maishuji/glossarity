@@ -101,6 +101,7 @@ Name[ko]=K3b로 데이터 프로젝트 만들기
         std::fs::write(menus.join("notes.txt"), K3B).unwrap();
         std::fs::write(menus.join("damaged.desktop"), [0xff, 0xfe]).unwrap();
         // A link back to the parent must not cause an endless search.
+        #[cfg(unix)]
         std::os::unix::fs::symlink(&menus, menus.join("again")).unwrap();
 
         let entries = DesktopEntries::load(&[data.path().into()], "ko", "en");
