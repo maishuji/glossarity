@@ -1,7 +1,8 @@
 # Windows prototype plan
 
-Status: started (2026-12-27). The code is written; only steps 1 and 2 have been tried, in
-[French](#preliminary-run-in-french-2026-12-27).
+Status: started (2026-12-27). The code is written. Steps 1 and 2 have been tried in
+[French](#preliminary-run-in-french-2026-12-27), and the whole chain once,
+[informally](#first-use-in-file-explorer-2026-12-28).
 
 **Question:** can Glossarity find translations, read a label and show a popup on
 Windows, while a menu is open?
@@ -269,13 +270,28 @@ tables above, which stay empty until Korean is installed.
 | Labels translated, string tables only | 18 of 20 |
 | Labels translated, with menus | 19 of 20 (`Trier`, "Sort", is missing) |
 | Reading a window of its own | 3 of 3 exact, 25 to 65 ms |
-| Steps 3 to 5 | Written, compiled, **not run**: they need the agreement of IT |
+| Steps 3 to 5 | Written and compiled, not run that day |
 
 The 20 labels are in `prototype/windows/labels-fr.tsv`. They were written from memory,
 not copied from File Explorer. Real labels of File Explorer have not been read yet.
 
 "Sort by" and "Group by" come from `shell32.dll`, not from `explorer.exe`. This confirms
 that the texts of shared libraries must rank first for File Explorer.
+
+### First use in File Explorer (2026-12-28)
+
+Same computer, from English to French, on the navigation pane. This was an informal
+use, without counting or measuring. The checks of steps 3 to 5 are still to do.
+
+| Observation | Result |
+|---|---|
+| Double tap on Left Ctrl | Detected, popup shown next to the pointer |
+| Focus | No loss noticed. Not checked with a menu or submenu open |
+| `Downloads` | "No translation found" |
+
+File Explorer names this item `Downloads (pinned)` for accessibility tools, and folders
+of OneDrive `Pictures (OneDrive)`. The lookup now ignores these notes when the full
+label is not found. This is tested on the names, not yet with the popup.
 
 ## Decision
 
