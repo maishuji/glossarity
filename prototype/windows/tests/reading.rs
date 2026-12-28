@@ -95,7 +95,7 @@ fn labels_are_read_and_translated() {
         let after = GetForegroundWindow();
         DestroyWindow(main).unwrap();
 
-        let translations = Translations::load("fr-FR", "en-US", true);
+        let translations = Translations::load(&["fr-FR".to_owned()], "en-US", true);
         let translator = Translator::new(vec![Box::new(translations)]);
         assert_eq!(found.len(), LABELS.len());
         for ((element, time), (label, expected)) in found.iter().zip(LABELS) {

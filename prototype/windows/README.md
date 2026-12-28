@@ -17,14 +17,20 @@ cargo run --release --bin glossarity                 # step 5: whole chain, in a
 cargo run --release --bin glossarity-app             # step 5: as an application
 ```
 
-`strings` and `glossarity` translate from Korean to English. To try them with other
-installed languages, add for example `--from en-US --to fr-FR`.
+`strings` translates from Korean to English. To try other installed languages, add for
+example `--from en-US --to fr-FR`.
 
-To add Glossarity to the Start menu, run this from the root of the repository. `FROM`
-is the language of the labels, `TO` the language of the translations. It needs [GNU Make](https://community.chocolatey.org/packages/make):
+`glossarity` and `glossarity-app` read labels in the display language of Windows. Choose
+the language of the translations with *Translate to*, in the menu of the icon near the
+clock. The menu lists the languages installed in Windows. The choice is kept in
+`%APPDATA%\glossarity\settings.toml`. After changing the display language of Windows,
+sign out and in again.
+
+To add Glossarity to the Start menu, run this from the root of the repository.
+It needs [GNU Make](https://community.chocolatey.org/packages/make):
 
 ```powershell
-make install-windows FROM=en-US TO=fr-FR      # for your user only
+make install-windows      # for your user only
 make uninstall-windows
 ```
 
@@ -40,6 +46,7 @@ Tests:
 ```powershell
 cargo test                                                       # needs no desktop
 cargo test --release --test reading -- --ignored --nocapture     # reads a window of its own
+cargo test --release --test menu -- --ignored                    # opens the menu of the icon
 cargo run --release --bin strings -- --from fr-FR --check labels-fr.tsv
 ```
 

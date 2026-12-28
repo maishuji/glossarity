@@ -34,7 +34,7 @@ fn main() {
     }
 
     let start = Instant::now();
-    let translations = Translations::load(&from, &to, menus);
+    let translations = Translations::load(std::slice::from_ref(&from), &to, menus);
     println!(
         "{from} to {to}: {} files, {} skipped, {} pairs, {} ms",
         translations.files(),

@@ -2,6 +2,7 @@
 #![cfg(windows)]
 
 pub mod app;
+pub mod languages;
 pub mod popup;
 pub mod reader;
 pub mod resources;

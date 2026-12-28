@@ -8,6 +8,8 @@ use windows::Win32::UI::Shell::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{HSTRING, PCWSTR, Result, w};
 
+use crate::languages::Language;
+
 /// Resource number that build.rs gives to the icon.
 const ICON: usize = 1;
 /// Sent by Windows when the mouse is used on the icon.
@@ -17,24 +19,31 @@ pub const MENU: u32 = WM_APP + 2;
 /// Asks the main loop to add the icon again, after a restart of Explorer.
 pub const RESTORE: u32 = WM_APP + 3;
 
+/// Menu number of the first language.
+const FIRST_LANGUAGE: usize = 10;
+
 /// Number of the "taskbar created" message, chosen by Windows.
 static TASKBAR: AtomicU32 = AtomicU32::new(0);
 
+#[derive(Debug, PartialEq, Eq)]
 pub enum Choice {
     /// Turn on or off.
     Switch,
+    /// Translate to this language.
+    Target(Language),
     Quit,
 }
 
 pub struct Tray {
     window: HWND,
     icon: HICON,
-    languages: String,
+    source: String,
+    target: Language,
     enabled: bool,
 }
 
 impl Tray {
-    pub fn new(languages: &str, enabled: bool) -> Result<Self> {
+    pub fn new(source: &str, target: &Language, enabled: bool) -> Result<Self> {
         unsafe {
             TASKBAR.store(
                 RegisterWindowMessageW(w!("TaskbarCreated")),
@@ -76,7 +85,8 @@ impl Tray {
             let tray = Self {
                 window,
                 icon: HICON(icon.0),
-                languages: languages.to_owned(),
+                source: source.to_owned(),
+                target: target.clone(),
                 enabled,
             };
             let mut data = tray.data();
@@ -103,18 +113,44 @@ impl Tray {
         let _ = unsafe { Shell_NotifyIconW(NIM_MODIFY, &self.data()) };
     }
 
+    pub fn set_target(&mut self, target: &Language) {
+        self.target = target.clone();
+        let _ = unsafe { Shell_NotifyIconW(NIM_MODIFY, &self.data()) };
+    }
+
+    /// Shows a message of Windows.
+    pub fn notify(&self, title: &str, text: &str) {
+        let mut data = self.data();
+        data.uFlags |= NIF_INFO;
+        write(&mut data.szInfoTitle, title);
+        write(&mut data.szInfo, text);
+        let _ = unsafe { Shell_NotifyIconW(NIM_MODIFY, &data) };
+    }
+
     pub fn restore(&self) {
         let _ = unsafe { Shell_NotifyIconW(NIM_ADD, &self.data()) };
     }
 
     /// Shows the menu next to the pointer and waits for a choice.
-    pub fn menu(&self) -> Result<Option<Choice>> {
+    pub fn menu(&self, languages: &[Language]) -> Result<Option<Choice>> {
         let switch = if self.enabled { "Turn off" } else { "Turn on" };
         unsafe {
             let menu = CreatePopupMenu()?;
             let title = HSTRING::from(self.title());
             AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, &title)?;
             AppendMenuW(menu, MF_SEPARATOR, 0, None)?;
+            let targets = CreatePopupMenu()?;
+            for (index, language) in languages.iter().enumerate() {
+                let checked = if *language == self.target {
+                    MF_CHECKED
+                } else {
+                    MF_UNCHECKED
+                };
+                let name = HSTRING::from(language.name.as_str());
+                AppendMenuW(targets, MF_STRING | checked, FIRST_LANGUAGE + index, &name)?;
+            }
+            // The menu now owns the submenu, and destroys it too.
+            AppendMenuW(menu, MF_POPUP, targets.0 as usize, w!("Translate to"))?;
             AppendMenuW(menu, MF_STRING, 1, &HSTRING::from(switch))?;
             AppendMenuW(menu, MF_STRING, 2, w!("Quit"))?;
             let mut at = POINT::default();
@@ -123,18 +159,24 @@ impl Tray {
             let _ = SetForegroundWindow(self.window);
             let flags = TPM_RETURNCMD | TPM_NONOTIFY | TPM_RIGHTBUTTON;
             let choice = TrackPopupMenu(menu, flags, at.x, at.y, None, self.window, None);
+            // Without this, the next menu can close at once (see TrackPopupMenu).
+            PostMessageW(Some(self.window), WM_NULL, WPARAM(0), LPARAM(0))?;
             DestroyMenu(menu)?;
             Ok(match choice.0 {
                 1 => Some(Choice::Switch),
                 2 => Some(Choice::Quit),
-                _ => None,
+                choice => {
+                    let index = (choice as usize).checked_sub(FIRST_LANGUAGE);
+                    let language = index.and_then(|index| languages.get(index));
+                    language.cloned().map(Choice::Target)
+                }
             })
         }
     }
 
     fn title(&self) -> String {
         let state = if self.enabled { "" } else { " (off)" };
-        format!("Glossarity: {}{state}", self.languages)
+        format!("Glossarity: {} to {}{state}", self.source, self.target.name)
     }
 
     fn data(&self) -> NOTIFYICONDATAW {

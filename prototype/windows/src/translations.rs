@@ -3,12 +3,12 @@
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::{env, fs, thread};
+use std::{fs, thread};
 
 use glossarity_core::Application;
 use glossarity_core::sources::{Meaning, Source};
 
-use crate::resources;
+use crate::{languages, resources};
 
 struct Original {
     text: String,
@@ -28,18 +28,21 @@ pub struct Translations {
 type Pairs = Vec<(String, String)>;
 
 impl Translations {
-    /// Reads the labels in language `from`, such as `ko-KR`, and their meaning in `to`.
-    pub fn load(from: &str, to: &str, menus: bool) -> Self {
-        let windows = PathBuf::from(env::var_os("SystemRoot").unwrap_or("C:\\Windows".into()));
+    /// Reads the labels in the languages `from`, such as `ko-KR`, and their meaning
+    /// in `to`.
+    pub fn load(from: &[String], to: &str, menus: bool) -> Self {
+        let windows = languages::windows_directory();
         let mut files = Vec::new();
         for parent in [windows.join("System32"), windows] {
-            let entries = fs::read_dir(parent.join(from));
-            for path in entries.into_iter().flatten().flatten().map(|e| e.path()) {
-                if path.extension().is_some_and(|extension| extension == "mui")
-                    && let Some(name) = path.file_name()
-                {
-                    let other = parent.join(to).join(name);
-                    files.push((path, other));
+            for from in from.iter().filter(|from| *from != to) {
+                let entries = fs::read_dir(parent.join(from));
+                for path in entries.into_iter().flatten().flatten().map(|e| e.path()) {
+                    if path.extension().is_some_and(|extension| extension == "mui")
+                        && let Some(name) = path.file_name()
+                    {
+                        let other = parent.join(to).join(name);
+                        files.push((path, other));
+                    }
                 }
             }
         }

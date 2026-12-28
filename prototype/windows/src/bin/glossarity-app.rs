@@ -8,8 +8,8 @@ use prototype_windows::{flag, option};
 fn main() {
     let mut arguments: Vec<String> = std::env::args().skip(1).collect();
     let options = Options {
-        from: option(&mut arguments, "--from").unwrap_or("ko-KR".to_owned()),
-        to: option(&mut arguments, "--to").unwrap_or("en-US".to_owned()),
+        from: option(&mut arguments, "--from"),
+        to: option(&mut arguments, "--to"),
         tray: true,
         off: flag(&mut arguments, "--off"),
     };

@@ -291,7 +291,7 @@ use, without counting or measuring. The checks of steps 3 to 5 are still to do.
 
 File Explorer names this item `Downloads (pinned)` for accessibility tools, and folders
 of OneDrive `Pictures (OneDrive)`. The lookup now ignores these notes when the full
-label is not found. This is tested on the names, not yet with the popup.
+label is not found. Used again with this change, `Downloads` shows its translation.
 
 ## Decision
 
