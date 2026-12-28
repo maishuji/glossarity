@@ -7,7 +7,7 @@ use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::Result;
 
 fn main() -> Result<()> {
-    trigger::listen()?;
+    trigger::listen(trigger::window()?)?;
     let (mut gesture, mut taps) = (DoubleTap::default(), 0);
     let mut message = MSG::default();
     while unsafe { GetMessageW(&mut message, None, 0, 0) }.as_bool() {

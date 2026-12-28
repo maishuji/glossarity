@@ -7,10 +7,10 @@ use windows::Win32::UI::Input::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::{Result, w};
 
-/// Creates an invisible window that receives `WM_INPUT` messages.
-pub fn listen() -> Result<HWND> {
+/// Creates an invisible window, to receive `WM_INPUT` messages.
+pub fn window() -> Result<HWND> {
     unsafe {
-        let window = CreateWindowExW(
+        CreateWindowExW(
             WINDOW_EX_STYLE::default(),
             w!("STATIC"),
             None,
@@ -23,17 +23,30 @@ pub fn listen() -> Result<HWND> {
             None,
             None,
             None,
-        )?;
-        // Usage page 1: usage 6 is the keyboard, usage 2 the mouse.
-        let device = |usage| RAWINPUTDEVICE {
-            usUsagePage: 1,
-            usUsage: usage,
-            dwFlags: RIDEV_INPUTSINK,
-            hwndTarget: window,
-        };
-        RegisterRawInputDevices(&[device(6), device(2)], size_of::<RAWINPUTDEVICE>() as u32)?;
-        Ok(window)
+        )
     }
+}
+
+/// Sends the input of the session to a window, until `stop`.
+pub fn listen(window: HWND) -> Result<()> {
+    register(RIDEV_INPUTSINK, window)
+}
+
+/// Stops receiving any input.
+pub fn stop() -> Result<()> {
+    register(RIDEV_REMOVE, HWND::default())
+}
+
+fn register(flags: RAWINPUTDEVICE_FLAGS, window: HWND) -> Result<()> {
+    // Usage page 1: usage 6 is the keyboard, usage 2 the mouse.
+    let device = |usage| RAWINPUTDEVICE {
+        usUsagePage: 1,
+        usUsage: usage,
+        dwFlags: flags,
+        hwndTarget: window,
+    };
+    let devices = [device(6), device(2)];
+    unsafe { RegisterRawInputDevices(&devices, size_of::<RAWINPUTDEVICE>() as u32) }
 }
 
 /// Reduces a `WM_INPUT` message to what the gesture needs.

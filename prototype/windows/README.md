@@ -13,22 +13,27 @@ cargo run --release --bin strings -- --files 복사     # step 1: files containi
 cargo run --release --bin read                       # step 2: label under the pointer
 cargo run --release --bin taps                       # step 3: count double taps
 cargo run --release --bin popup                      # step 4: test popup
-cargo run --release --bin glossarity                 # step 5: whole chain
+cargo run --release --bin glossarity                 # step 5: whole chain, in a terminal
+cargo run --release --bin glossarity-app             # step 5: as an application
 ```
 
 `strings` and `glossarity` translate from Korean to English. To try them with other
 installed languages, add for example `--from en-US --to fr-FR`.
 
-To install step 5 as the `glossarity` command, run this from the root of the
-repository. It needs [GNU Make](https://community.chocolatey.org/packages/make):
+To add Glossarity to the Start menu, run this from the root of the repository. `FROM`
+is the language of the labels, `TO` the language of the translations. It needs [GNU Make](https://community.chocolatey.org/packages/make):
 
 ```powershell
-make install-windows      # in %USERPROFILE%\.cargo\bin, for your user only
+make install-windows FROM=en-US TO=fr-FR      # for your user only
 make uninstall-windows
 ```
 
-Installing starts nothing. The `glossarity` command listens to the keyboard until you
-press Ctrl+C in its terminal.
+Quit Glossarity before installing again: Windows cannot replace an open program.
+
+Installing starts nothing, and nothing starts at login. Once opened, **the application
+listens to the keyboard until you turn it off or quit**, from its icon near the clock.
+Windows 11 can hide this icon behind the `^` arrow. The `glossarity` command does the
+same in a terminal, prints each lookup, and stops with Ctrl+C.
 
 Tests:
 

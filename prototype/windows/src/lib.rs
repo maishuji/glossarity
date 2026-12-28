@@ -1,10 +1,13 @@
 //! Throwaway Windows prototype, see `docs/windows-prototype.md`.
 #![cfg(windows)]
 
+pub mod app;
 pub mod popup;
 pub mod reader;
 pub mod resources;
+pub mod shortcut;
 pub mod translations;
+pub mod tray;
 pub mod trigger;
 
 /// Value of an option such as `--from fr-FR`, removed from the arguments.

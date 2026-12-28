@@ -65,16 +65,22 @@ uninstall: ## Remove the files that install writes (your settings are kept)
 	@$(MAKE) --no-print-directory refresh-caches
 
 # Windows: installs the prototype for the current user, without administrator rights.
-# Nothing starts by itself. The build stays outside the repository, which can be in
-# a synchronised folder such as OneDrive.
+# It adds Glossarity to the Start menu, but nothing starts by itself. The build stays
+# outside the repository, which can be in a synchronised folder such as OneDrive.
+# FROM is the language of the labels, TO the language of the translations.
+FROM ?= ko-KR
+TO ?= en-US
 WINDOWS_TARGET_DIR = $(or $(CARGO_TARGET_DIR),$(USERPROFILE)/.cargo-target/glossarity)
+WINDOWS_ROOT = $(or $(CARGO_INSTALL_ROOT),$(CARGO_HOME),$(USERPROFILE)/.cargo)
 only_windows = $(if $(filter Windows_NT,$(OS)),,$(error this target needs Windows))
 
-install-windows: ## Windows only: build and install the prototype for your user
-	$(only_windows)$(CARGO) install --locked --path prototype/windows --bin glossarity --target-dir "$(WINDOWS_TARGET_DIR)"
+install-windows: ## Windows only: install the prototype for your user (FROM=en-US TO=fr-FR)
+	$(only_windows)$(CARGO) install --locked --path prototype/windows --bin glossarity --bin glossarity-app --target-dir "$(WINDOWS_TARGET_DIR)"
+	"$(WINDOWS_ROOT)/bin/glossarity" --add-shortcut --from $(FROM) --to $(TO)
 
 uninstall-windows: ## Windows only: remove the prototype
-	$(only_windows)$(CARGO) uninstall prototype-windows
+	$(only_windows)"$(WINDOWS_ROOT)/bin/glossarity" --remove-shortcut
+	$(CARGO) uninstall prototype-windows
 
 # Optional desktop cache refresh; skipped for staged (DESTDIR) installs.
 refresh-caches:
