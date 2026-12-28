@@ -63,6 +63,22 @@ impl Translations {
         }
     }
 
+    /// Texts of a label. File Explorer adds notes to the names it gives to
+    /// accessibility tools, as in `Downloads (pinned)`. They are removed one by
+    /// one, only while nothing is found.
+    fn find(&self, label: &str) -> &[Original] {
+        let mut label = clean(label);
+        loop {
+            if let Some(originals) = self.originals.get(&label) {
+                return originals;
+            }
+            match without_note(&label) {
+                Some(shorter) => label = clean(shorter),
+                None => return &[],
+            }
+        }
+    }
+
     pub fn files(&self) -> usize {
         self.files.len()
     }
@@ -70,7 +86,7 @@ impl Translations {
     /// Meanings of a label, each with the files that contain it.
     pub fn origins(&self, label: &str) -> BTreeMap<&str, Vec<&str>> {
         let mut origins: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-        for original in self.originals.get(&clean(label)).into_iter().flatten() {
+        for original in self.find(label) {
             let files = origins.entry(&original.text).or_default();
             files.push(&self.files[original.file]);
         }
@@ -80,13 +96,12 @@ impl Translations {
 
 impl Source for Translations {
     fn look_up(&self, label: &str, application: &Application) -> Vec<Meaning> {
-        let originals = self.originals.get(&clean(label)).into_iter().flatten();
         let meaning = |original: &Original| Meaning {
             text: original.text.clone(),
             own: is_own(&self.files[original.file], application.name()),
             source: "mui",
         };
-        originals.map(meaning).collect()
+        self.find(label).iter().map(meaning).collect()
     }
 }
 
@@ -131,6 +146,13 @@ fn pairs(from: &Path, to: &Path, menus: bool) -> Option<Pairs> {
     Some(pairs.collect())
 }
 
+/// The label without the note in brackets at its end, if it has one.
+fn without_note(label: &str) -> Option<&str> {
+    let start = label.strip_suffix(')')?.rfind('(')?;
+    let shorter = label[..start].trim_end();
+    (!shorter.is_empty()).then_some(shorter)
+}
+
 /// Copy of the private `clean` in `glossarity-core/src/label.rs`. It also removes
 /// the shortcut after a tab, as in `Copy\tCtrl+C`.
 pub fn clean(text: &str) -> String {
@@ -151,13 +173,36 @@ pub fn clean(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{clean, is_own};
+    use super::{Translations, clean, is_own};
+    use std::path::Path;
 
     #[test]
     fn menu_shortcuts_are_removed() {
         assert_eq!(clean("&Copy\tCtrl+C"), "Copy");
         assert_eq!(clean("복사(&C)\tCtrl+C"), "복사");
         assert_eq!(clean("P&roperties..."), "Properties");
+    }
+
+    #[test]
+    fn notes_are_ignored_only_when_needed() {
+        let mut translations = Translations::default();
+        let pair = |label: &str, text: &str| (label.to_owned(), text.to_owned());
+        let pairs = vec![
+            pair("Downloads", "Téléchargements"),
+            pair("Copy", "Copier"),
+            pair("Copy (all)", "Tout copier"),
+        ];
+        translations.add(Path::new("shell32.dll.mui"), pairs);
+        let find = |label| {
+            let found = translations.find(label);
+            found.iter().map(|o| o.text.as_str()).collect::<Vec<_>>()
+        };
+        assert_eq!(find("Downloads (pinned)"), ["Téléchargements"]);
+        assert_eq!(find("Downloads(고정됨)"), ["Téléchargements"]);
+        assert_eq!(find("Downloads (OneDrive) (pinned)"), ["Téléchargements"]);
+        assert_eq!(find("Copy (all)"), ["Tout copier"]);
+        assert!(find("(pinned)").is_empty());
+        assert!(find("Unknown (pinned)").is_empty());
     }
 
     #[test]
