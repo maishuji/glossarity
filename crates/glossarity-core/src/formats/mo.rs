@@ -4,7 +4,8 @@
 const CONTEXT_END: char = '\x04';
 
 /// Reads a file as (identifier, translation) pairs. The identifier is the same
-/// in every language; [`original`] gives its English text.
+/// in every language; [`original`] gives its English text. Both keep their plural
+/// forms, separated by [`PLURAL`](crate::template::PLURAL).
 pub fn parse(data: &[u8]) -> Option<Vec<(String, String)>> {
     let bytes =
         |at: usize| -> Option<[u8; 4]> { data.get(at..at.checked_add(4)?)?.try_into().ok() };
@@ -26,12 +27,10 @@ pub fn parse(data: &[u8]) -> Option<Vec<(String, String)>> {
         else {
             continue;
         };
-        // Layout: context \x04 singular \0 plural
-        let first = |text: &str| text.split('\0').next().unwrap_or_default().to_owned();
-        let (original, translation) = (first(original), first(translation));
-        // The entry without an original holds the file's metadata.
+        // Layout: context \x04 singular \0 plural. The entry
+        // without an original holds the file's metadata.
         if !original.is_empty() {
-            messages.push((original, translation));
+            messages.push((original.to_owned(), translation.to_owned()));
         }
     }
     Some(messages)
@@ -72,7 +71,10 @@ mod tests {
             ("@action\x04Cut", "잘라내기"),
             ("%1 file\0%1 files", "파일 %1개"),
         ]);
-        let expected = [("@action\x04Cut", "잘라내기"), ("%1 file", "파일 %1개")];
+        let expected = [
+            ("@action\x04Cut", "잘라내기"),
+            ("%1 file\0%1 files", "파일 %1개"),
+        ];
         let messages = parse(&data).unwrap();
         assert!(
             messages

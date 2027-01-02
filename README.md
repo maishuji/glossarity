@@ -43,7 +43,8 @@ The project is at an early stage. Current support:
 Known limitations:
 
 - Only interface labels are translated, not documents or web pages.
-- Labels containing variable text, such as "3 files selected", are not matched.
+- Labels containing variable text, such as "3 files selected", are matched when they
+  follow a single pattern. The variable part itself is not translated.
 - Applications that do not expose their labels, such as Zed, cannot be read. Text
   recognition (OCR) is planned for these cases.
 

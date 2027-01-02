@@ -21,7 +21,7 @@ def start(app):
     menu, inner = Gio.Menu(), Gio.Menu()
     menu.append("잘라내기(_T)", "app.one")
     menu.append("붙여넣기(_P)", "app.missing")  # shown as unavailable
-    inner.append("새 창", "app.two")
+    inner.append("Zed(으)로 열기", "app.two")
     inner.append("저장", "app.missing")
     menu.append_submenu("보기", inner)
     popover = Gtk.PopoverMenu.new_from_model(menu)
@@ -95,7 +95,7 @@ import -window root "${SHOT:-$DIR/shot.png}" 2>/dev/null
 xdotool click 1; sleep 1.5
 read -r x y width height <<<"$(place "$menu")"
 middle=$((x + width / 2)); row=$((y + height / 2))
-check $middle $row '새 창' 'New Window'
+check $middle $row 'Zed(으)로 열기' 'Open [Ww]ith Zed'
 check $middle $((row + 32)) '저장' 'Save'
 xdotool mousemove $middle $((row - 32)) click 1; sleep 1.5
 read -r x y width height <<<"$(place "$menu")"

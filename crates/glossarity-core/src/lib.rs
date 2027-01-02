@@ -10,6 +10,7 @@ mod label;
 pub mod languages;
 pub mod settings;
 pub mod sources;
+mod template;
 mod translator;
 
 pub use application::Application;

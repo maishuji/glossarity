@@ -9,8 +9,9 @@ use std::path::{Path, PathBuf};
 
 use super::{Meaning, Source};
 use crate::Application;
-use crate::formats::mo;
+use crate::formats::{ki18n, mo};
 use crate::index::Index;
+use crate::template::PLURAL;
 
 #[derive(Debug, Default)]
 pub struct Catalogs {
@@ -47,12 +48,22 @@ impl Catalogs {
     }
 
     fn add(&mut self, name: &str, labels: Messages, meanings: &HashMap<String, String>) {
-        let pairs = labels.into_iter().map(|(identifier, label)| {
+        let mut pairs = Vec::new();
+        for (identifier, label) in labels {
             let meaning = meanings.get(&identifier).filter(|text| !text.is_empty());
             let meaning = meaning.map_or_else(|| mo::original(&identifier), String::as_str);
-            (meaning.to_owned(), label)
-        });
-        self.index.add(name, pairs.collect());
+            for (form, label) in label.split(PLURAL).enumerate() {
+                // The first form is for one thing, or for any number in
+                // languages without plural.
+                let meaning = match form {
+                    0 => meaning,
+                    _ => meaning.rsplit(PLURAL).next().unwrap_or(meaning),
+                };
+                let labels = ki18n::variants(label).into_iter();
+                pairs.extend(labels.map(|label| (meaning.to_owned(), label)));
+            }
+        }
+        self.index.add(name, pairs);
     }
 }
 
@@ -143,5 +154,31 @@ mod tests {
         assert_eq!(look_up("열기"), "Ouvrir");
         assert_eq!(look_up("열림"), "Ouvert");
         assert_eq!(look_up("잘라내기"), "Cut");
+    }
+
+    #[test]
+    fn plural_forms_and_particles_are_labels_of_their_own() {
+        let data = tempfile::tempdir().unwrap();
+        let directory = data.path().join("locale/ko/LC_MESSAGES");
+        std::fs::create_dir_all(&directory).unwrap();
+        let messages = [
+            ("%1 file\0%1 files", "%1 fichier\0%1 fichiers"),
+            ("Open &with %1", "%1(으)로 열기(&W)|/|%1$[으 %1]로 열기(&W)"),
+        ];
+        std::fs::write(directory.join("a.mo"), build(&messages)).unwrap();
+        let catalogs = Catalogs::load(&[data.path().into()], "ko", "en");
+        for (label, expected) in [
+            ("1 fichier", "1 file"),
+            ("3 fichiers", "3 files"),
+            ("Kate로 열기", "Open with Kate"),
+            ("그림판으로 열기", "Open with 그림판"),
+            ("Zed(으)로 열기", "Open with Zed"),
+        ] {
+            let found = catalogs.look_up(label, &Application::new(1, "a"));
+            assert!(
+                found.iter().any(|meaning| meaning.text == expected),
+                "{label}: {found:?}"
+            );
+        }
     }
 }

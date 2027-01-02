@@ -11,6 +11,9 @@ pub use desktop_entries::DesktopEntries;
 
 use crate::Application;
 
+/// Value of `Meaning::fixed_letters` for a label without values.
+pub const WHOLE_LABEL: usize = usize::MAX;
+
 /// One occurrence of a label, with its original text.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Meaning {
@@ -19,6 +22,9 @@ pub struct Meaning {
     pub own: bool,
     /// Kind of source, so that less certain ones can be told apart.
     pub source: &'static str,
+    /// Number of letters that had to match, for a label with values such as
+    /// `Open with %s`. [`WHOLE_LABEL`] for the others.
+    pub fixed_letters: usize,
 }
 
 /// Something that can find meanings for a label.

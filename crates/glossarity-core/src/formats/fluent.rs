@@ -1,11 +1,16 @@
 //! Fluent translation files (`.ftl`), used by Anki and Firefox.
 //! <https://projectfluent.org>
 
-use fluent_syntax::ast::{Entry, Expression, InlineExpression, Pattern, PatternElement};
+use fluent_syntax::ast::{
+    Entry, Expression, InlineExpression, Pattern, PatternElement, Variant, VariantKey,
+};
 use fluent_syntax::parser;
 
-/// Reads the messages as (identifier, text) pairs. Messages with variables are
-/// skipped: their text on screen differs from the one in the file.
+use crate::template::PLURAL;
+
+/// Reads the messages as (identifier, text) pairs. Variables stay in the text as
+/// `{$name}`. A text that depends on a number has its singular and its plural,
+/// separated by [`PLURAL`]. Messages that need other data are skipped.
 pub fn parse(text: &str) -> Vec<(String, String)> {
     // After an error, the parser still returns the messages it understood.
     let resource = parser::parse_runtime(text).unwrap_or_else(|(resource, _)| resource);
@@ -15,11 +20,11 @@ pub fn parse(text: &str) -> Vec<(String, String)> {
             continue;
         };
         let id = message.id.name;
-        if let Some(text) = message.value.as_ref().and_then(plain_text) {
+        if let Some(text) = message.value.as_ref().and_then(forms) {
             messages.push((id.to_owned(), text));
         }
         for attribute in &message.attributes {
-            if let Some(text) = plain_text(&attribute.value) {
+            if let Some(text) = forms(&attribute.value) {
                 messages.push((format!("{id}.{}", attribute.id.name), text));
             }
         }
@@ -27,16 +32,38 @@ pub fn parse(text: &str) -> Vec<(String, String)> {
     messages
 }
 
-/// Returns nothing if a part is only known when the application runs.
-fn plain_text(pattern: &Pattern<&str>) -> Option<String> {
+fn forms(pattern: &Pattern<&str>) -> Option<String> {
+    let other = text(pattern, "other")?;
+    match text(pattern, "one") {
+        Some(one) if one != other => Some(format!("{one}{PLURAL}{other}")),
+        _ => Some(other),
+    }
+}
+
+/// Writes a message with the given plural form, where there is a choice.
+fn text(pattern: &Pattern<&str>, form: &str) -> Option<String> {
     let parts = pattern.elements.iter().map(|element| match element {
-        PatternElement::TextElement { value }
-        | PatternElement::Placeable {
-            expression: Expression::Inline(InlineExpression::StringLiteral { value }),
-        } => Some(*value),
-        PatternElement::Placeable { .. } => None,
+        PatternElement::TextElement { value } => Some((*value).to_owned()),
+        PatternElement::Placeable { expression } => match expression {
+            Expression::Inline(InlineExpression::StringLiteral { value }) => {
+                Some((*value).to_owned())
+            }
+            Expression::Inline(InlineExpression::VariableReference { id }) => {
+                Some(format!("{{${}}}", id.name))
+            }
+            Expression::Inline(_) => None,
+            Expression::Select { variants, .. } => text(&choose(variants, form)?.value, form),
+        },
     });
     parts.collect()
+}
+
+fn choose<'a, 'b>(variants: &'a [Variant<&'b str>], form: &str) -> Option<&'a Variant<&'b str>> {
+    let named = |variant: &&Variant<&str>| matches!(&variant.key, VariantKey::Identifier { name } if *name == form);
+    let mut all = variants.iter();
+    all.clone()
+        .find(named)
+        .or_else(|| all.find(|variant| variant.default))
 }
 
 #[cfg(test)]
@@ -71,16 +98,22 @@ quoted = { \"{\" }괄호
     }
 
     #[test]
-    fn messages_with_variables_are_skipped() {
+    fn variables_and_plural_forms_are_kept() {
         let text = "\
 link = { $name } 보기
 cards = { $count ->
-    [one] 카드 1개
-   *[other] 카드 { $count }개
-}
+    [one] { $count } card
+   *[other] { $count } cards
+} due
+size = { NUMBER($size) } MB
 next = 다음
 ";
-        assert_eq!(parse(text), [message("next", "다음")]);
+        let expected = [
+            message("link", "{$name} 보기"),
+            message("cards", "{$count} card due\0{$count} cards due"),
+            message("next", "다음"),
+        ];
+        assert_eq!(parse(text), expected);
     }
 
     #[test]

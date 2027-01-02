@@ -1,16 +1,21 @@
 //! Makes labels comparable.
 
-/// Removes what differs between a catalog entry and the label on screen:
-/// shortcut markers such as `(&F)`, `(F)`, `&` and `_`, and a final ellipsis.
-pub fn clean(text: &str) -> String {
-    let mut text = text.trim();
-    text = text.trim_end_matches(['.', '…']).trim_end();
+/// Removes a final ellipsis and a final shortcut such as `(&F)` or `(F)`.
+pub fn without_end(text: &str) -> &str {
+    let text = text.trim().trim_end_matches(['.', '…']).trim_end();
     if let Some(start) = text.strip_suffix(')').and_then(|t| t.rfind('(')) {
         let inside = text[start + 1..text.len() - 1].trim_start_matches(['&', '_']);
         if inside.len() == 1 && inside.chars().all(|c| c.is_ascii_alphanumeric()) {
-            text = text[..start].trim_end();
+            return text[..start].trim_end();
         }
     }
+    text
+}
+
+/// Removes what differs between a catalog entry and the label on screen:
+/// the end, and shortcut markers such as `&` and `_`.
+pub fn clean(text: &str) -> String {
+    let text = without_end(text);
     let mut text = text.replace("&&", "\0").replace('&', "").replace('\0', "&");
     // One underscore marks a GTK shortcut; several usually belong to an identifier.
     if text.matches('_').count() == 1 {
