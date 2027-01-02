@@ -5,6 +5,7 @@
 
 pub mod desktop_entry;
 pub mod fluent;
+pub mod ki18n;
 pub mod mo;
 pub mod rust_tables;
 

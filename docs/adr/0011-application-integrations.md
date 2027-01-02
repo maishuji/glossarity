@@ -72,7 +72,8 @@ runs. The Translate Toolkit gives [every format the same base classes][toolkit].
 - Anki's library is read through a memory layout that Rust does not guarantee. A
   test checks it against the compiler in use, but a future Anki could still
   need a change.
-- Texts with variables, such as "Studied 5 cards", are not matched yet.
+- Texts with variables, such as "Studied 5 cards", are matched as described in
+  [ADR 0004](0004-translation-source.md).
 - Integrations only find texts. If an application also needs help with *reading*
   labels, that will be a separate decision.
 - They are built in, as [ADR 0007](0007-extensions.md) decided. The small interface

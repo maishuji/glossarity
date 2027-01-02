@@ -33,23 +33,30 @@ impl Translator {
     }
 
     /// Returns up to three translations: those from the application itself
-    /// first, then the most frequent ones.
+    /// first, then the most frequent ones. Only the closest matches count, so
+    /// `%s(으)로 열기` hides `%s 열기`.
     pub fn look_up(&self, label: &str, application: &Application) -> Vec<Translation> {
         // "Save As" and "Save as" are one answer.
         let mut candidates: HashMap<String, Candidate> = HashMap::new();
-        for source in &self.sources {
-            for Meaning { text, own, source } in source.look_up(label, application) {
-                let candidate =
-                    candidates
-                        .entry(text.to_lowercase())
-                        .or_insert_with(|| Candidate {
-                            source,
-                            ..Candidate::default()
-                        });
-                candidate.own |= own;
-                candidate.count += 1;
-                *candidate.spellings.entry(text).or_default() += 1;
-            }
+        let sources = self.sources.iter();
+        let mut meanings: Vec<_> = sources
+            .flat_map(|source| source.look_up(label, application))
+            .collect();
+        let closest = meanings.iter().map(|meaning| meaning.fixed_letters).max();
+        meanings.retain(|meaning| Some(meaning.fixed_letters) == closest);
+        for Meaning {
+            text, own, source, ..
+        } in meanings
+        {
+            let candidate = candidates
+                .entry(text.to_lowercase())
+                .or_insert_with(|| Candidate {
+                    source,
+                    ..Candidate::default()
+                });
+            candidate.own |= own;
+            candidate.count += 1;
+            *candidate.spellings.entry(text).or_default() += 1;
         }
         let mut ranked: Vec<_> = candidates.into_iter().collect();
         ranked.sort_by(|(a_text, a), (b_text, b)| {
@@ -74,9 +81,9 @@ impl Translator {
 mod tests {
     use super::Translator;
     use crate::Application;
-    use crate::sources::{Meaning, Source};
+    use crate::sources::{Meaning, Source, WHOLE_LABEL};
 
-    /// Answers every label with the same meanings.
+    /// Answers every label with the same meanings. A `%` stands for a value.
     struct Fixed(&'static str, &'static [(&'static str, bool)]);
 
     impl Source for Fixed {
@@ -85,6 +92,11 @@ mod tests {
                 text: text.to_owned(),
                 own,
                 source: self.0,
+                fixed_letters: if text.contains('%') {
+                    text.len()
+                } else {
+                    WHOLE_LABEL
+                },
             };
             self.1.iter().map(meaning).collect()
         }
@@ -121,6 +133,15 @@ mod tests {
             &[("Save as", false), ("Save As", false), ("Save As", false)],
         );
         assert_eq!(answer(vec![source]), [("Save As".to_owned(), "a")]);
+    }
+
+    #[test]
+    fn only_the_closest_matches_count() {
+        let values = Fixed("a", &[("Open %", true), ("Open with %", false)]);
+        assert_eq!(answer(vec![values]), [("Open with %".to_owned(), "a")]);
+        let values = Fixed("a", &[("Open with %", true)]);
+        let whole = Fixed("b", &[("Undo", false)]);
+        assert_eq!(answer(vec![values, whole]), [("Undo".to_owned(), "b")]);
     }
 
     #[test]
