@@ -17,10 +17,11 @@ INSTALLED_DESKTOP := $(DESKTOP_DIR)/glossarity.desktop
 INSTALLED_ICON := $(ICON_ROOT)/scalable/apps/glossarity.svg
 INSTALLED_AUTOSTART := $(DESTDIR)$(AUTOSTART_DIR)/glossarity.desktop
 
-.PHONY: help run build test lint fmt acceptance install uninstall refresh-caches
+.PHONY: help run build test lint fmt acceptance install uninstall refresh-caches \
+	install-windows uninstall-windows
 
 help: ## Show the available targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-11s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-17s %s\n", $$1, $$2}'
 
 run: ## Build and run from source (ARGS=--debug to print each lookup)
 	$(CARGO) run --release --locked -- $(ARGS)
@@ -62,6 +63,21 @@ install: $(BIN) ## Install for every user under $(PREFIX), started with the sess
 uninstall: ## Remove the files that install writes (your settings are kept)
 	rm -f "$(INSTALLED_BIN)" "$(INSTALLED_DESKTOP)" "$(INSTALLED_AUTOSTART)" "$(INSTALLED_ICON)"
 	@$(MAKE) --no-print-directory refresh-caches
+
+# Windows: installs the prototype for the current user, without administrator rights.
+# It adds Glossarity to the Start menu, but nothing starts by itself. The build stays
+# outside the repository, which can be in a synchronised folder such as OneDrive.
+WINDOWS_TARGET_DIR = $(or $(CARGO_TARGET_DIR),$(USERPROFILE)/.cargo-target/glossarity)
+WINDOWS_ROOT = $(or $(CARGO_INSTALL_ROOT),$(CARGO_HOME),$(USERPROFILE)/.cargo)
+only_windows = $(if $(filter Windows_NT,$(OS)),,$(error this target needs Windows))
+
+install-windows: ## Windows only: install the prototype for your user
+	$(only_windows)$(CARGO) install --locked --path prototype/windows --bin glossarity --bin glossarity-app --target-dir "$(WINDOWS_TARGET_DIR)"
+	"$(WINDOWS_ROOT)/bin/glossarity" --add-shortcut
+
+uninstall-windows: ## Windows only: remove the prototype
+	$(only_windows)"$(WINDOWS_ROOT)/bin/glossarity" --remove-shortcut
+	$(CARGO) uninstall prototype-windows
 
 # Optional desktop cache refresh; skipped for staged (DESTDIR) installs.
 refresh-caches:

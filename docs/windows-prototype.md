@@ -1,6 +1,8 @@
 # Windows prototype plan
 
-Status: ready to start (2026-12-27). Results are empty until the prototype runs.
+Status: started (2026-12-27). The code is written. Steps 1 and 2 have been tried in
+[French](#preliminary-run-in-french-2026-12-27), and the whole chain once,
+[informally](#first-use-in-file-explorer-2026-12-28).
 
 **Question:** can Glossarity find translations, read a label and show a popup on
 Windows, while a menu is open?
@@ -252,6 +254,44 @@ Fill these tables on the Windows computer, and commit them with the code.
 | 1 | | | | | | |
 
 Add one row for each label.
+
+### Preliminary run in French (2026-12-27)
+
+Windows 11 25H2 (build 26200) on a work computer, displayed in English, with the French
+language files but without Korean. This checks the method. It does not replace the
+tables above, which stay empty until Korean is installed.
+
+| Check | Result |
+|---|---|
+| Core unit tests | 41 pass, after limiting one symbolic link to Unix |
+| Files read, French to English | 1727, none skipped |
+| Pairs | 127,664 from string tables, 130,711 with menus |
+| Loading time | 2.0 s the first time, then 0.3 s |
+| Labels translated, string tables only | 18 of 20 |
+| Labels translated, with menus | 19 of 20 (`Trier`, "Sort", is missing) |
+| Reading a window of its own | 3 of 3 exact, 25 to 65 ms |
+| Steps 3 to 5 | Written and compiled, not run that day |
+
+The 20 labels are in `prototype/windows/labels-fr.tsv`. They were written from memory,
+not copied from File Explorer. Real labels of File Explorer have not been read yet.
+
+"Sort by" and "Group by" come from `shell32.dll`, not from `explorer.exe`. This confirms
+that the texts of shared libraries must rank first for File Explorer.
+
+### First use in File Explorer (2026-12-28)
+
+Same computer, from English to French, on the navigation pane. This was an informal
+use, without counting or measuring. The checks of steps 3 to 5 are still to do.
+
+| Observation | Result |
+|---|---|
+| Double tap on Left Ctrl | Detected, popup shown next to the pointer |
+| Focus | No loss noticed. Not checked with a menu or submenu open |
+| `Downloads` | "No translation found" |
+
+File Explorer names this item `Downloads (pinned)` for accessibility tools, and folders
+of OneDrive `Pictures (OneDrive)`. The lookup now ignores these notes when the full
+label is not found. Used again with this change, `Downloads` shows its translation.
 
 ## Decision
 
